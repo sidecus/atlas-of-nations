@@ -14,8 +14,8 @@ loadAnalytics({protocol:'https:'},{},{
   createElement:()=>({}), head:{appendChild:script=>sources.push(script.src)}
 });
 assert.deepEqual(sources,['/_vercel/insights/script.js']);
-const {createWorld,advance,encounter,act,distribute,policyCounts,newStats,accumulate,metrics,canFight,checkEnd,initialCounts,strategies,trial,mergeStats} =
-  new Function(scripts.engine+';return {createWorld,advance,encounter,act,distribute,policyCounts,newStats,accumulate,metrics,canFight,checkEnd,initialCounts,strategies,trial,mergeStats}')();
+const {createWorld,advance,encounter,act,distribute,policyCounts,newStats,accumulate,metrics,canFight,checkEnd,initialCounts,strategies,trial,mergeStats,recapStats} =
+  new Function(scripts.engine+';return {createWorld,advance,encounter,act,distribute,policyCounts,newStats,accumulate,metrics,canFight,checkEnd,initialCounts,strategies,trial,mergeStats,recapStats}')();
 assert.deepEqual(strategies,['始终友善','始终敌对','以牙还牙','纯随机','偏善随机','偏恶随机']);
 assert.deepEqual(initialCounts,[8,8,8,10,8,8]);
 assert.deepEqual(distribute(20,[2,3,0,0,0,0]),[8,12,0,0,0,0]);
@@ -24,6 +24,12 @@ for(const [strategy,p] of [[3,.5],[4,.75],[5,.25]]){
   assert.equal(act(strategy,0,()=>p-.001),1);
   assert.equal(act(strategy,0,()=>p),3);
 }
+
+assert.doesNotMatch(html,/生命|平行世界|重演/);
+assert.match(html,/列国纪元/);
+const recap=html.match(/<dialog id="recap"[\s\S]*?<\/dialog>/)[0];
+assert.match(recap,/修改游戏规则/);
+assert.match(recap,/多局模拟/);
 
 // Independently rescan shared horizontal/vertical edges using current ownership.
 function verifyBorders(s){
@@ -40,7 +46,20 @@ function verifyBorders(s){
   }
   for(const c of s.nations)assert.deepEqual(new Set([...c.neighbors].map(b=>b.id)),expected[c.id]);
 }
+const labels=createWorld([100,0,0,0,0,0],141).nations.map(c=>c.name);
+assert.equal(new Set(labels).size,100);
+for(const label of labels){
+  assert.match(label,/^\p{Script=Han}{2}$/u);
+  assert.doesNotMatch(label,/扶桑|南越|金陵|朔方|琉球|长安/);
+}
+assert.match(html,/<div id="map">\s*<div id="ending" role="status" hidden>/);
+// The end notice must never take space away from the map.
+assert.match(html,/#ending\{[^}]*position:absolute/);
 const world=createWorld(initialCounts,141,true);
+const opening=recapStats(world);
+assert.equal(opening.best.length,6);
+assert.equal(opening.leaders.length,50);
+assert.deepEqual(opening.milestones,[]);
 const {hit,pixels}=world.grid;
 assert.equal(new Set(pixels).size,51);
 assert.equal(hit(0,0),-1);
@@ -77,6 +96,15 @@ assert.equal(c.areas,3);assert.equal(hit(b.x,b.y),c.id);
 assert.equal(world.events[0].kind,4);
 verifyBorders(world);
 
+// Switching during the lesson must preserve memory and the opening groups.
+const lesson=createWorld([1,1,0,0,0,0],2,true);
+const student=lesson.nations.find(c=>c.strategy===0);
+advance(lesson);advance(lesson);
+student.strategy=2;
+advance(lesson);
+assert.deepEqual(student.history,[80,70,60,52]);
+assert.deepEqual(recapStats(lesson).ranked.map(r=>r.i),[0,1]);
+
 // Only the last act *received* from another living nation can trigger retaliation.
 const peace=createWorld([2,0,0,0,0,0],9,true);
 advance(peace);advance(peace);
@@ -96,6 +124,7 @@ other.strategy=0;peace.relations.clear();
 assert.ok(canFight(peace)); // Diplomatic status expired. The memory did not.
 advance(peace);
 assert.equal(peace.events[0].kind,3);
+assert.equal(peace.events[0].mirror,mirror.id);
 assert.equal(peace.memory[mirror.id*2+other.id],3);
 assert.ok(peace.ended);assert.equal(peace.relations.size,0);
 other.strategy=2;checkEnd(peace);advance(peace);advance(peace);
@@ -133,6 +162,12 @@ const pair=[0,2,0,0,0,0];
 const sudden=createWorld(pair,2,true,custom);
 advance(sudden);
 assert.equal(sudden.alive.length,1);
+const report=recapStats(sudden);
+assert.equal(report.largest,2);
+assert.equal(report.milestones.length,1);
+assert.equal(report.best[0].survived,1);
+assert.equal(report.best[0].total,2);
+assert.deepEqual(sudden.events[1].choices,[3,3]);
 assert.equal(sudden.alive[0].hp,1);
 const expected=newStats();
 accumulate(expected,sudden,100);
@@ -196,5 +231,5 @@ const rows=metrics(stats);
 assert.equal(rows.reduce((n,r)=>n+r.n,0),5000);
 assert.equal(rows.length,6);
 assert.ok(rows.every(r=>r.rate>=0&&r.rate<=100&&r.life<=1000&&r.risk>=0&&r.risk<=100&&r.volatility>=0));
-console.table(rows.map(r=>({策略:r.name,样本:r.n,生存率:r.rate.toFixed(2)+'%',平均存活:r.life.toFixed(1),生命波动:r.volatility.toFixed(2),濒危频率:r.risk.toFixed(3)+'%'})));
+console.table(rows.map(r=>({策略:r.name,样本:r.n,生存率:r.rate.toFixed(2)+'%',平均存活:r.life.toFixed(1),国力波动:r.volatility.toFixed(2),濒危频率:r.risk.toFixed(3)+'%'})));
 console.log('通过：接壤、结盟、吞并、停局、敌意记忆、实时与批量一致性、统计复算。100 局中自动结束',ended,'局。');

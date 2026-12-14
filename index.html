@@ -54,10 +54,11 @@ header{height:76px;background:#101a25;border-bottom:1px solid #314050;padding:0 
 .speeds .active{color:white;background:#314151}
 .headActions{gap:10px}
 main{height:calc(100dvh - 76px);display:grid;grid-template-columns:minmax(0,1fr) clamp(326px,25vw,390px)}
-#map{position:relative;isolation:isolate;overflow:hidden;background:#0b2234;min-height:0}
+#map{position:relative;container-type:inline-size;min-height:0}
+#viewport{position:absolute;inset:0;isolation:isolate;overflow:hidden;background:#0b2234;min-height:0}
 canvas{display:block}
 #world{width:100%;height:100%;position:absolute;touch-action:none;cursor:grab;outline-offset:-3px}
-#map:after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 90px #030c1766;pointer-events:none;z-index:0}
+#viewport:after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 90px #030c1766;pointer-events:none;z-index:0}
 .glass{position:absolute;z-index:1;background:#0b1825ed;border:1px solid #90b9d238;border-radius:10px;box-shadow:0 4px 18px #03111b40;backdrop-filter:blur(10px)}
 #metrics{top:20px;left:20px;display:flex;padding:13px 0}
 .metric{padding:0 17px;gap:9px}
@@ -86,8 +87,16 @@ aside{min-height:0;background:var(--panel);border-left:1px solid var(--line);dis
 section{padding:20px 21px}
 .sectionHead{margin-bottom:14px}
 .sectionHead .flat{font-size:12px;padding:4px}
-#ending{background:#27292b;border-bottom:1px solid #635640;color:var(--gold);padding:12px 20px;grid-column:1/-1}
-#ending small{display:block;color:#decba9;margin-top:3px}
+#ending{position:absolute;z-index:2;top:24px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:5px 8px 5px 12px;white-space:nowrap;background:#0b1825ed;border:1px solid #edcc904d;border-radius:9px;pointer-events:none}
+#ending b{font-size:13px;color:var(--gold)}
+#ending small{color:#bdcad6}
+#ending button{pointer-events:auto;font-size:12px;padding:3px 7px;color:var(--gold)}
+@container (max-width:1100px){#ending{left:auto;right:110px;transform:none}}
+@container (max-width:800px){#ending{top:78px;left:50%;right:auto;transform:translateX(-50%)}}
+@media(max-width:900px){#ending{top:60px}}
+#review{color:var(--gold);font-size:12px;padding:3px}
+#journal .sectionHead{flex-wrap:wrap;gap:4px}
+#recap td,#recap th{padding:6px 4px}
 #leaders{border-bottom:1px solid var(--line)}
 .listLabels,.country{display:grid;grid-template-columns:24px 1fr 78px 30%;align-items:center;gap:4px}
 .listLabels{font-size:12px;color:var(--dim);padding:0 0 7px}
@@ -182,38 +191,48 @@ aside{display:block}#details{max-height:none}.round{gap:5px;margin-right:3px}.ro
 </header>
 <main>
   <div id="map">
-    <canvas id="world" aria-label="世界地图，点击国家查看详情，滚轮缩放，拖动平移"></canvas>
-    <div id="metrics" class="glass">
-      <div class="metric"><i data-icon="flag" class="gold"></i><span>存续</span><b id="alive"></b><small id="total"></small></div>
-      <div class="metric"><i data-icon="ally" class="ally"></i><span>同盟</span><b id="allies"></b></div>
-      <div class="metric"><i data-icon="war" class="enemy"></i><span>交战</span><b id="wars"></b></div>
+    <div id="ending" role="status" hidden><b>游戏结束</b><small id="reason"></small><button id="endReview">终局复盘</button></div>
+    <div id="viewport">
+      <canvas id="world" aria-label="世界地图，点击国家查看详情，滚轮缩放，拖动平移"></canvas>
+      <div id="metrics" class="glass">
+        <div class="metric"><i data-icon="flag" class="gold"></i><span>存续</span><b id="alive"></b><small id="total"></small></div>
+        <div class="metric"><i data-icon="ally" class="ally"></i><span>同盟</span><b id="allies"></b></div>
+        <div class="metric"><i data-icon="war" class="enemy"></i><span>交战</span><b id="wars"></b></div>
+      </div>
+      <svg id="compass" width="74" height="86" viewBox="-40 -50 80 91" fill="none" stroke="#e2d1a8"><text y="-36" font-family="Georgia" fill="#f0d7a6" text-anchor="middle" stroke="none" font-size="12">N</text><circle r="24" stroke-opacity=".56"/><circle r="27" stroke-dasharray="1 4.3"/><path d="M-18 -18L0 -6 18 -18 6 0 18 18 0 6 -18 18 -6 0Z" opacity=".55"/><path d="M0 -33L6 -6 33 0 6 6 0 33 -6 6 -33 0 -6 -6Z" fill="#152634"/><path d="M0 -33V0L-6 -6ZM33 0H0L6 -6ZM0 33V0L6 6ZM-33 0H0L-6 6Z" fill="#efd6a9"/><circle r="3" fill="#142b38"/></svg>
+      <div id="legend" class="glass">
+        <span class="key"><i class="sample ally"></i>同盟</span>
+        <span class="key"><i class="sample friend"></i>互市友好</span>
+        <span class="key" title="中立时不连线"><i class="sample neutral"></i>中立</span>
+        <span class="key"><i class="sample enemy"></i>交战</span>
+        <button class="flat" id="links" title="隐藏关系线" data-icon="eye" aria-pressed="true"></button>
+      </div>
+      <div id="hint">点击国家查看外交关系</div>
+      <div class="zoom glass"><button id="plus" class="flat square" data-icon="plus" title="放大"></button><button id="home" class="flat square" data-icon="fit" title="地图复位"></button><button id="minus" class="flat square" data-icon="minus" title="缩小"></button></div>
+      <div id="tip" class="glass"></div>
     </div>
-    <svg id="compass" width="74" height="86" viewBox="-40 -50 80 91" fill="none" stroke="#e2d1a8"><text y="-36" font-family="Georgia" fill="#f0d7a6" text-anchor="middle" stroke="none" font-size="12">N</text><circle r="24" stroke-opacity=".56"/><circle r="27" stroke-dasharray="1 4.3"/><path d="M-18 -18L0 -6 18 -18 6 0 18 18 0 6 -18 18 -6 0Z" opacity=".55"/><path d="M0 -33L6 -6 33 0 6 6 0 33 -6 6 -33 0 -6 -6Z" fill="#152634"/><path d="M0 -33V0L-6 -6ZM33 0H0L6 -6ZM0 33V0L6 6ZM-33 0H0L-6 6Z" fill="#efd6a9"/><circle r="3" fill="#142b38"/></svg>
-    <div id="legend" class="glass">
-      <span class="key"><i class="sample ally"></i>同盟</span>
-      <span class="key"><i class="sample friend"></i>互市友好</span>
-      <span class="key" title="中立时不连线"><i class="sample neutral"></i>中立</span>
-      <span class="key"><i class="sample enemy"></i>交战</span>
-      <button class="flat" id="links" title="隐藏关系线" data-icon="eye" aria-pressed="true"></button>
-    </div>
-    <div id="hint">点击国家查看外交关系</div>
-    <div class="zoom glass"><button id="plus" class="flat square" data-icon="plus" title="放大"></button><button id="home" class="flat square" data-icon="fit" title="地图复位"></button><button id="minus" class="flat square" data-icon="minus" title="缩小"></button></div>
-    <div id="tip" class="glass"></div>
   </div>
   <aside>
-    <div id="ending" role="status" hidden><b>游戏结束</b><small id="reason"></small></div>
     <section id="leaders">
       <div class="sectionHead"><h2 class="row"><i class="gold" data-icon="crown"></i>国力排行</h2><button class="flat" id="all">全部国家 ›</button></div>
-      <div class="listLabels"><span>#</span><span>国家</span><span>策略</span><span style="text-align:right">生命值</span></div>
+      <div class="listLabels"><span>#</span><span>国家</span><span>策略</span><span style="text-align:right">国力值</span></div>
       <div id="top"></div>
     </section>
     <section id="details" hidden></section>
     <section id="journal">
-      <div class="sectionHead"><h2 class="row"><i class="gold" data-icon="book"></i><span id="feedTitle">外交纪事</span></h2><select aria-label="筛选事件" id="eventFilter"><option value="">全部事件</option><option value="1">互市友好</option><option value="2">同盟</option><option value="3">交战</option><option value="4">吞并</option></select></div>
+      <div class="sectionHead"><h2 class="row"><i class="gold" data-icon="book"></i><span id="feedTitle">外交纪事</span></h2><button class="flat" id="review">本局复盘</button><select aria-label="筛选事件" id="eventFilter"><option value="">全部事件</option><option value="1">互市友好</option><option value="2">同盟</option><option value="3">交战</option><option value="4">吞并</option></select></div>
       <div id="feed" class="scroll"></div>
     </section>
   </aside>
 </main>
+<dialog id="recap" aria-labelledby="recapTitle">
+  <div class="sectionHead"><h2 id="recapTitle"></h2><button class="flat" data-close data-icon="close" title="关闭"></button></div>
+  <div id="summary"></div>
+  <h3>下一次，试试这两个实验</h3>
+  <p><b>多局模拟</b>　保持规则不变，连续模拟 100 局。生存率最高的策略还是同一个吗？</p>
+  <p><b>修改游戏规则</b>　只改一项，比如互市收益。先猜哪种策略会受益，再模拟 100 局，比较各策略的生存率。</p>
+  <div class="footer"><button id="reviewRules" data-icon="tune">修改游戏规则</button><button id="reviewBatch" class="primary" data-icon="chart">多局模拟</button></div>
+</dialog>
 <dialog id="settings">
   <div class="sectionHead"><h2>世界设定</h2><button class="flat" data-close data-icon="close" title="关闭"></button></div>
   <div class="line"><label for="size">国家总数 <small>2 – 100</small></label><input id="size" type="number" min="2" max="100"></div>
@@ -222,16 +241,16 @@ aside{display:block}#details{max-height:none}.round{gap:5px;margin-right:3px}.ro
   <div id="counts"></div>
   <details id="gameRules">
     <summary>游戏规则 <small id="ruleStatus"></small></summary>
-    <p>输入 0–100 的整数。损失填正数，填 0 表示不扣生命。应用后，随机重开和多局模拟均沿用这些规则。</p>
+    <p>输入 0–100 的整数。损失填正数，填 0 表示不扣国力值。应用后，随机重开和多局模拟均沿用这些规则。</p>
     <div id="ruleFields"></div>
-    <p>生命归零必被吞并。双方同时归零时，胜方至少保留 1 点生命。</p>
+    <p>国力值归零必被吞并。双方同时归零时，胜方至少保留 1 点国力值。</p>
     <button id="resetRules" class="flat gold">恢复默认规则</button>
   </details>
   <div class="footer"><span id="sum"></span><button class="primary" id="apply">应用并随机重开</button></div>
 </dialog>
 <dialog id="countries">
   <div class="sectionHead"><h2>全部国家</h2><button class="flat" data-close data-icon="close" title="关闭"></button></div>
-  <p>按生命值、领地数排序。点击国家可查看外交记录或调整策略。</p>
+  <p>按国力值、领地数排序。点击国家可查看外交记录或调整策略。</p>
   <div id="roster" class="scroll"></div>
 </dialog>
 <dialog id="experiment">
@@ -243,19 +262,23 @@ aside{display:block}#details{max-height:none}.round{gap:5px;margin-right:3px}.ro
     <button id="run" class="primary" data-icon="play">开始模拟</button>
   </div>
   <div id="results" aria-live="polite"></div>
-  <p>生存率为期末仍存续的国家占比。平均存活回合计入被吞并当回合，提前结束时存续者按设定的回合上限计。生命波动和濒危频率只统计实际模拟的回合。生命波动为各国在存活期间回合末生命值的标准差，再按策略取平均。濒危频率为生命值 ≤ 20 的国家回合占该策略总存活国家回合的比例。</p>
+  <p>生存率为期末仍存续的国家占比。平均存活回合计入被吞并当回合，提前结束时存续者按设定的回合上限计。国力波动和濒危频率只统计实际模拟的回合。国力波动为各国在存活期间回合末国力值的标准差，再按策略取平均。濒危频率为国力值 ≤ 20 的国家回合占该策略总存活国家回合的比例。</p>
   <p>前两项越高，代表活得越久。后两项越低，代表状态越稳，需结合生存率判断短期出局的影响。</p>
 </dialog>
 <dialog id="rules">
   <div class="sectionHead"><h2>观测指南</h2><button class="flat" data-close data-icon="close" title="关闭"></button></div>
+  <h3>第一课 · 如果明年还会见面？</h3>
+  <p>你总是示好，邻国却总是敌对。如果你下次也选择敌对，双方各会损失多少国力值？</p>
+  <p>实验会替换当前进度，使用默认规则，在第二年暂停。先看本国纪事，再把本国策略改成「以牙还牙」，按 → 推进一年，看看双方的损失有什么变化。</p>
+  <button id="lesson" class="primary">重开为两国实验</button>
   <h3>观察列国</h3>
-  <p>每国初始生命 80，上限 100。点击领土或国名可查看该国与所有存续国的关系、调整策略。点击海面或按 Esc 返回全局。拖动地图平移，滚轮缩放。空格暂停或继续，方向键 → 单步。国名下方显示生命条和策略。悬停可查看具体生命值，选中国家后可查看与其他国家的关系。</p>
+  <p>每国初始国力值 80，上限 100。点击领土或国名可查看该国与所有存续国的关系、调整策略。点击海面或按 Esc 返回全局。拖动地图平移，滚轮缩放。空格暂停或继续，方向键 → 单步。国名下方显示国力条和策略。悬停可查看具体国力值，选中国家后可查看与其他国家的关系。</p>
   <h3>外交与记忆</h3>
   <p>首回合约四分之一、之后每回合约十三分之一的存续国发起接触。发起方随机选择一个陆地邻国，无邻国则跳过。各国同时表态，逐对结算。以牙还牙只记对方上一次对自己的行为，即使关系过期也保留记忆。</p>
   <p>只有共用陆地边界的邻国才能接触，隔海或仅角点相接不算。双方互相示好时，若已有同盟则续盟，若处于友好期则结盟，其他情况下建立互市友好关系。只要一方敌对就会交战。</p>
-  <h3>行动与生命值</h3>
-  <table aria-label="行动与生命值">
-    <thead><tr><th>行动</th><th>生命值变化</th></tr></thead>
+  <h3>行动与国力值</h3>
+  <table aria-label="行动与国力值">
+    <thead><tr><th>行动</th><th>国力值变化</th></tr></thead>
     <tbody>
       <tr><td>互市友好</td><td>双方各 +<span data-rule="trade"></span></td></tr>
       <tr><td>缔结同盟</td><td>双方各 +<span data-rule="alliance"></span></td></tr>
@@ -263,13 +286,21 @@ aside{display:block}#details{max-height:none}.round{gap:5px;margin-right:3px}.ro
       <tr><td>主动攻击</td><td>发难方 −<span data-rule="attack"></span></td></tr>
       <tr><td>遭受攻击</td><td>受攻方 −<span data-rule="defend"></span></td></tr>
       <tr><td>双方交战（互相敌对）</td><td>双方各 −<span data-rule="mutual"></span></td></tr>
-      <tr><td>成功吞并</td><td>胜方 +<span data-rule="bonus"></span> 及剩余生命奖励</td></tr>
+      <tr><td>成功吞并</td><td>胜方 +<span data-rule="bonus"></span> 及剩余国力值奖励</td></tr>
     </tbody>
   </table>
-  <p>新接触会替换原关系。同盟、友好、交战分别保持 12、7、4 回合，之后回到中立。连线表示最近的关系，生命变化只在接触时结算。全局中立不画线，选中后以灰色表示中立国。</p>
+  <p>新接触会替换原关系。同盟、友好、交战分别保持 12、7、4 回合，之后回到中立。连线表示最近的关系，国力值变化只在接触时结算。全局中立不画线，选中后以灰色表示中立国。</p>
   <h3>吞并与共存</h3>
-  <p>交战后较弱一方生命 ≤ <span data-rule="threshold"></span> 时有 <span data-rule="chance"></span>% 概率被吞并，归零必被吞并。平手随机决定强弱。胜方接收全部领地，恢复 <span data-rule="bonus"></span> 点生命，另加败方战后剩余生命的 <span data-rule="conversion"></span>%（四舍五入），胜方最终生命限制在 1 至 100 点。吞并后立即按新边界更新邻国。</p>
+  <p>交战后较弱一方国力值 ≤ <span data-rule="threshold"></span> 时有 <span data-rule="chance"></span>% 概率被吞并，归零必被吞并。平手随机决定强弱。胜方接收全部领地，恢复 <span data-rule="bonus"></span> 点国力值，另加败方战后剩余国力值的 <span data-rule="conversion"></span>%（四舍五入），胜方最终国力值限制在 1 至 100 点。吞并后立即按新边界更新邻国。</p>
   <p>仅剩一国，或存续国再无可能发起交战时，游戏自动结束。有邻国的国家采取敌对或随机策略，或以牙还牙仍记得某个邻国的敌意，都可能再起战事。结束后仍可查看各国，调整策略使战事重新成为可能后可按继续。</p>
+  <h3>博弈小实验 · 下一次还会见面吗？</h3>
+  <p>一回合代表一年。每次相遇，双方都要猜对方会怎么选。假如邻国这次选择敌对，你下次会怎么做？「以牙还牙」会模仿这个邻国上次的选择，对其他邻国仍保留各自的记忆。双方一次次相遇，并根据过去的选择调整行动，这就是重复博弈。</p>
+  <h3>第一次相遇 · 收益表</h3>
+  <p>每格先看自己，再看邻国。数字是国力值的变化，未计上限、归零和吞并。遮住一列想想，如果你知道邻国会怎么选，怎样才能保住更多国力值？</p>
+  <table><thead><tr><th>我的选择</th><th>邻国示好</th><th>邻国敌对</th></tr></thead>
+    <tbody><tr><td>示好</td><td>+<span data-rule="trade"></span> / +<span data-rule="trade"></span></td><td>−<span data-rule="defend"></span> / −<span data-rule="attack"></span></td></tr>
+    <tr><td>敌对</td><td>−<span data-rule="attack"></span> / −<span data-rule="defend"></span></td><td>−<span data-rule="mutual"></span> / −<span data-rule="mutual"></span></td></tr></tbody>
+  </table>
   <h3>随机实验</h3>
   <p>重开与多局模拟沿用所有国家当前设定的策略数量，包含已被吞并者。新局重新分配位置和策略。模拟采用同一规则，每局独立，不改变当前世界。刷新页面会清空本次进度。</p>
 </dialog>
@@ -279,7 +310,17 @@ const strategies=['始终友善','始终敌对','以牙还牙','纯随机','偏�
 const defaultRules=Object.freeze({trade:1,alliance:3,renew:2,attack:6,defend:10,mutual:8,bonus:10,conversion:50,threshold:20,chance:45});
 const initialCounts=[8,8,8,10,8,8];
 const descriptions=['每次都示好','每次都发起交战','初次示好，此后模仿对方上次行动','示好与敌对各 50%','75% 示好，25% 敌对','25% 示好，75% 敌对'];
-const names='霜原 云泽 临川 赤岩 碧海 苍岚 星野 白沙 长宁 南越 松庭 安澜 月港 金陵 漠北 青丘 风陵 寒川 景明 落霞 岚山 朔方 千岛 青藤 锦城 永昼 沧溟 瑞安 玄州 鹤鸣 烟罗 望舒 河西 北辰 凌霄 夜阑 龙渊 扶桑 天枢 浮光 新月 流云 紫荆 银湾 远山 归墟 雪岭 平原 云梦 日照 新安 清源 广陵 洛水 玉衡 青崖 明镜 临海 苍梧 夏阳 楚泽 山南 望海 鹤川 烟雨 玄霜 昭阳 凌云 白露 东篱 南山 长风 西岭 竹海 澜沧 昆仑 安远 玉京 星罗 泉城 净土 翠微 绿洲 平湖 太华 双河 赤水 凌波 锦绣 琅琊 海宁 天河 长安 松雪 蓬莱 维扬 桃源 安平 宁川 琼州'.split(' ');
+// Use fictional landscape names. Avoid real polities, historical aliases and political symbols.
+const names=`霜原 云泽 溪岚 赤岩 碧潮 苍岚 星汀 晴沙 暮松 潮谷
+松庭 澄湾 月港 金崖 雾砾 青涟 风屿 寒汀 晴麓 落霞
+岚谷 朔林 岛岚 青藤 锦汀 永昼 沧溟 雨庭 玄汀 鹤鸣
+烟罗 晓岚 芦湾 星潭 凌霄 夜阑 碧渊 晨屿 云阶 浮光
+弦月 流云 紫苔 银湾 远岫 雾湾 雪岭 霁原 云汀 晨潮
+松渡 泉岚 芦庭 星涧 玉汀 青崖 镜潭 潮岬 苍杉 夏汀
+萤泽 晴岫 望潮 鹤汀 烟雨 玄霜 晓汀 云瀑 白露 萤谷
+暮岭 长风 雨岬 竹汀 澜屿 雪庭 苔原 玉岬 星罗 泉屿
+月苔 翠谷 绿汀 霜湖 霞湾 雾涧 赤涟 凌波 锦岚 琥岩
+潮庭 银涧 暮湾 松雪 蓬羽 桃汀 晨溪 宁岫 风潭 琼屿`.split(/\s+/);
 const relNames=['中立','友好','同盟','交战','吞并','变更'];
 const relColors=['#a6b6c6','#62edba','#78c8ff','#ff7974','#efc379','#bc9afc'];
 const actions=['','示好','','敌对'];
@@ -414,8 +455,27 @@ function createWorld(counts,seed,live=false,rules=defaultRules){
   const s={rules,seed,rng,n,land,live,nations,alive:nations.slice(),turn:0,owners:nations.map(c=>c.id),
     memory:new Uint8Array(n*n),relations:new Map(),events:[],revision:0,ended:false};
   const grid=provinceGrid(s);
-  if(live)s.grid=grid;
+  if(live){
+    s.grid=grid;
+    s.openingStrategies=policies;
+    s.conquests=[];
+  }
   return s;
+}
+function recapStats(s){
+  const largest=Math.max(...s.alive.map(c=>c.areas));
+  const rows=strategies.map((name,i)=>({name,i,total:0,survived:0}));
+  for(const c of s.nations){
+    const row=rows[s.openingStrategies[c.id]];
+    row.total++;
+    if(!c.dead)row.survived++;
+  }
+  const ranked=rows.filter(r=>r.total).sort((a,b)=>b.survived*a.total-a.survived*b.total);
+  const best=ranked.filter(r=>r.survived*ranked[0].total===ranked[0].survived*r.total);
+  const events=s.conquests;
+  const biggest=events.reduce((top,e)=>!top||e.size>top.size?e:top,null);
+  return {largest,leaders:s.alive.filter(c=>c.areas===largest),best,ranked,
+    milestones:[...new Set([events[0],biggest,events.at(-1)].filter(Boolean))]};
 }
 function policyCounts(s){const counts=strategies.map(()=>0);for(const c of s.nations)counts[c.strategy]++;return counts}
 function act(strategy,previous,rng){
@@ -426,8 +486,7 @@ function act(strategy,previous,rng){
     default:return rng() < [0.5,0.75,0.25][strategy-3]?1:3;
   }
 }
-// Every surviving pair can meet, including across water. Without a first
-// possible hostile act, peaceful encounters cannot create hostile memories.
+// Only neighbors can meet. Peaceful encounters cannot create hostile memories.
 function canFight(s){
   if(s.alive.length<2)return false;
   for(const a of s.alive){
@@ -453,15 +512,18 @@ function mergeBorders(winner,loser){
 }
 function record(s,kind,a,b,detail,renewal=false){
   const event={turn:s.turn,kind,a:a.id,b:b?.id,detail,renewal};
+  if(kind===5)s.edited=true;
   for(const list of [s.events,a.events,b?.events])if(list){
     list.unshift(event);
     if(list.length>(list===s.events?400:80))list.pop();
   }
+  return event;
 }
 function encounter(s,a,b){
   if(!a.neighbors.has(b))return;
   const ab=a.id*s.n+b.id,ba=b.id*s.n+a.id;
-  const x=act(a.strategy,s.memory[ba],s.rng),y=act(b.strategy,s.memory[ab],s.rng);
+  const lastB=s.memory[ba],lastA=s.memory[ab];
+  const x=act(a.strategy,lastB,s.rng),y=act(b.strategy,lastA,s.rng);
   const war=x===3||y===3;
   const key=Math.min(ab,ba),previous=s.relations.get(key);
   const kind=war?3:previous&&previous.kind!==3?2:1;
@@ -475,13 +537,19 @@ function encounter(s,a,b){
     a.hp=Math.min(100,a.hp+gain);b.hp=Math.min(100,b.hp+gain);
   }
   s.relations.set(key,{a,b,kind,until:s.turn+durations[kind]});
-  if(s.live)record(s,kind,a,b,[a.hp-oldA,b.hp-oldB],kind===2&&previous.kind===2);
+  if(s.live){
+    const event=record(s,kind,a,b,[a.hp-oldA,b.hp-oldB],kind===2&&previous.kind===2);
+    event.choices=[x,y];
+    if(a.strategy===2&&lastB)event.mirror=a.id;
+    else if(b.strategy===2&&lastA)event.mirror=b.id;
+  }
   if(kind!==3||Math.min(a.hp,b.hp)>r.threshold)return;
   const [winner,loser]=a.hp>b.hp||(a.hp===b.hp&&s.rng()<.5)?[a,b]:[b,a];
   if(loser.hp>0&&s.rng()>=r.chance/100)return;
   const reward=r.bonus+Math.round(loser.hp*r.conversion/100);
   loser.dead=s.turn;loser.by=winner.id;loser.hp=0;
   s.alive.splice(s.alive.indexOf(loser),1);
+  if(s.live)s.conquests.push({turn:s.turn,winner:winner.name,loser:loser.name,size:loser.areas});
   winner.areas+=loser.areas;loser.areas=0;
   winner.hp=Math.max(1,Math.min(100,winner.hp+reward));
   for(let i=0;i<s.n;i++)if(s.owners[i]===loser.id)s.owners[i]=winner.id;
@@ -736,7 +804,7 @@ function tooltip(x,y){
   if(id<0){hideTip();canvas.style.cursor='grab';return}
   const c=state.nations[id],tip=$('tip');
   pointerX=x;pointerY=y;hover=id;dirty=true;canvas.style.cursor='pointer';
-  tip.innerHTML='<b>'+c.name+'</b>　<small>'+strategies[c.strategy]+'</small><div class="line">生命 '+c.hp+'<small>领地 '+c.areas+'</small></div>'+
+  tip.innerHTML='<b>'+c.name+'</b>　<small>'+strategies[c.strategy]+'</small><div class="line">国力值 '+c.hp+'<small>领地 '+c.areas+'</small></div>'+
     (selected>=0&&selected!==id&&!state.nations[selected].dead?'<div>与'+state.nations[selected].name+' · '+relNames[relation(id,selected)?.kind||0]+'</div>':'');
   tip.style.display='block';tip.style.left=clamp(x+15,5,vw-tip.offsetWidth-5)+'px';tip.style.top=clamp(y+16,5,vh-tip.offsetHeight-5)+'px';
 }
@@ -806,6 +874,7 @@ function countryRow(c,i){
 }
 function ranked(){return state.nations.slice().sort((a,b)=>b.hp-a.hp||b.areas-a.areas||b.dead-a.dead)}
 function countryLink(id){return '<button data-id="'+id+'">'+state.nations[id].name+'</button>'}
+const era=turn=>'列国纪元'+turn+'年';
 function renderEvent(e){
   const {kind,a,b,detail}=e;
   const signed=n=>n>0?'+'+n:''+n;
@@ -816,7 +885,11 @@ function renderEvent(e){
   else if(kind===4)text+=' <span '+style+'>吞并</span> '+countryLink(b)+'，接收其全部领地';
   else{
     text+=' 与 '+countryLink(b)+' <span '+style+'>'+title+'</span>';
-    text+='<br><small>生命 '+(detail[0]===detail[1]?'双方 '+signed(detail[0]):signed(detail[0])+' / '+signed(detail[1]))+'</small>';
+    text+='<br><small>国力值 · '+e.choices.map((choice,i)=>actions[choice]+' '+signed(detail[i])).join(' / ')+'</small>';
+    if(e.mirror!==undefined){
+      const other=e.mirror===a?b:a;
+      text+='<br><small class="gold">'+state.nations[e.mirror].name+'模仿了'+state.nations[other].name+'上次对它的选择。</small>';
+    }
   }
   return '<div class="event"><span class="badge" '+style+'>'+icon(['','friend','ally','war','flag','tune'][kind],15)+'</span><div>'+text+'</div></div>';
 }
@@ -826,7 +899,7 @@ function updateFeed(reset=false){
   let last=-1,html='';
   for(const e of list){
     if(filter&&e.kind!==filter)continue;
-    if(e.turn!==last){html+='<div class="stamp">第 '+e.turn+' 回合</div>';last=e.turn}
+    if(e.turn!==last){html+='<div class="stamp">'+era(e.turn)+'</div>';last=e.turn}
     html+=renderEvent(e);
   }
   feed.innerHTML=html||'<div class="empty">暂无相关事件</div>';
@@ -841,7 +914,7 @@ function selectCountry(id){
     const c=state.nations[id];
     $('details').innerHTML='<div class="sectionHead"><h2 class="row">'+shield(c,29)+c.name+'</h2><button id="back" class="flat">返回全局 '+icon('close',15)+'</button></div>'+
       '<div class="line"><span id="area"></span><select id="strategy" aria-label="单国策略">'+strategies.map((name,i)=>'<option value="'+i+'">'+name+'</option>').join('')+'</select></div>'+
-      '<div class="row" style="margin-top:12px"><small>生命值</small><div id="hp" style="flex:1"></div></div><svg id="history" viewBox="0 0 260 55" preserveAspectRatio="none"></svg>'+
+      '<div class="row" style="margin-top:12px"><small>国力值</small><div id="hp" style="flex:1"></div></div><svg id="history" viewBox="0 0 260 55" preserveAspectRatio="none"></svg>'+
       '<div class="line"><b id="relationsTitle">外交关系</b><small id="relationNote"></small></div><div id="pairs" class="scroll"></div>';
     $('back').onclick=()=>selectCountry(-1);
     $('strategy').value=c.strategy;
@@ -856,10 +929,10 @@ function selectCountry(id){
 function updateDetails(){
   const c=state.nations[selected];
   $('strategy').disabled=!!c.dead;$('strategy').title=descriptions[c.strategy];
-  $('area').textContent=c.dead?'第 '+c.dead+' 回合灭亡':c.areas+' 块领地 · 存续 '+c.turns+' 回合';
+  $('area').textContent=c.dead?era(c.dead)+'灭亡':c.areas+' 块领地 · 存续 '+c.turns+' 回合';
   $('hp').innerHTML=bar(c);
   const line=c.history.map((v,i)=>i*260/(c.history.length-1)+','+(52-v*.49)).join(' ');
-  $('history').innerHTML='<title>最近 '+c.history.length+' 次生命记录</title><path d="M0 42H260" stroke="#ff797463" stroke-dasharray="3 4"/><polygon points="0,55 '+line+' 260,55" fill="#62d7b31a"/><polyline points="'+line+'" stroke-width="1.7" stroke="#62d7b3" fill="none"/>';
+  $('history').innerHTML='<title>最近 '+c.history.length+' 次国力值记录</title><path d="M0 42H260" stroke="#ff797463" stroke-dasharray="3 4"/><polygon points="0,55 '+line+' 260,55" fill="#62d7b31a"/><polyline points="'+line+'" stroke-width="1.7" stroke="#62d7b3" fill="none"/>';
   $('relationsTitle').textContent=c.dead?'已被 '+state.nations[c.by].name+' 吞并':'外交关系';
   $('relationNote').textContent=c.dead?'':'接壤 '+c.neighbors.size+' 国 · 我方 / 对方';
   const pairs=c.dead?[]:state.alive.filter(b=>b!==c).map(b=>({b,k:relation(c.id,b.id)?.kind||0})).sort((a,b)=>b.k-a.k);
@@ -897,20 +970,52 @@ function schedule(){
   clearInterval(timer);
   if(state.ended)running=false;
   $('ending').hidden=!state.ended;
-  $('reason').textContent=state.alive.length===1?state.alive[0].name+' 统一了全部领土。':state.alive.length+' 国和平共存，已无可能再爆发战事。';
+  $('reason').textContent=state.alive.length===1?state.alive[0].name+'统一全境':state.alive.length+' 国和平共存';
   $('play').disabled=$('next').disabled=state.ended;
   if(running&&!document.querySelector('dialog[open]'))timer=setInterval(tick,1800/speed);
   $('play').innerHTML=icon(running?'pause':'play');
   $('play').title=state.ended?'游戏结束':(running?'暂停':'继续')+'（空格）';
   $('status').classList.toggle('paused',!running);
 }
-function restart(counts,rules=state?.rules ?? defaultRules){
-  annexations=[];
-  state=createWorld(counts,Math.floor(Math.random()*4294967296),true,rules);
-  advance(state);
-  atlas=makeAtlas(state);setZoom(1);running=true;
-  selectCountry(-1);schedule();
+function showWorld(world,focus=-1,until=1){
+  annexations=[];state=world;
+  // Color the opening borders before fast-forwarding changes the neighbor graph.
+  atlas=makeAtlas(state);
+  while(!state.ended&&state.turn<until)advance(state);
+  setZoom(1);running=focus<0;
+  selectCountry(focus);schedule();
 }
+function restart(counts,rules=state?.rules ?? defaultRules){
+  const world=createWorld(counts,Math.floor(Math.random()*4294967296),true,rules);
+  showWorld(world);
+}
+function review(){
+  const {largest,leaders,best,ranked,milestones}=recapStats(state);
+  $('recapTitle').textContent=(state.ended?'终局复盘':'本局复盘')+' · '+era(state.turn);
+  const leader=largest===1?'各国各有一块领地':leaders.map(c=>c.name).join('、')+' 领地最多（'+largest+' 块）';
+  const top=best.length===ranked.length&&best.length>1?'各组生存率相同':
+    best.map(r=>r.name).join('、')+(best.length>1?' 并列第一':'');
+  $('summary').innerHTML='<p>共 '+state.turn+' 回合 · 存续 '+state.alive.length+' / '+state.n+' 国 · '+leader+'</p>'+
+    '<h3>开局策略 · 生存率最高</h3><b>'+top+'</b>'+
+    '<table><thead><tr><th>开局策略</th><th>存续 / 初始</th><th>生存率</th></tr></thead><tbody>'+
+    ranked.map(r=>'<tr><td>'+r.name+'</td><td>'+r.survived+' / '+r.total+'</td><td>'+Number((100*r.survived/r.total).toFixed(1))+'%</td></tr>').join('')+
+    '</tbody></table><p>'+(state.edited?'本局中途改过策略，仍按开局分组。':'')+
+    '1 国中存活 1 国和 10 国中存活 10 国都是 100%。哪组更有说服力？</p>'+
+    '<h3>领地转折</h3><p>'+(milestones.map(e=>era(e.turn)+' · '+e.winner+' 吞并 '+e.loser+'，获得 '+e.size+' 块领地').join('<br>')||'尚未发生吞并。')+'</p>';
+  openDialog('recap');
+  $('recap').scrollTop=0;
+}
+$('review').onclick=$('endReview').onclick=review;
+$('reviewBatch').onclick=()=>{
+  $('recap').close();
+  $('batch').click();
+};
+$('reviewRules').onclick=()=>{
+  $('recap').close();
+  $('gameRules').open=true;
+  $('setup').click();
+  $('gameRules').scrollIntoView({block:'start'});
+};
 function step(){if(state.ended)return;running=false;schedule();tick()}
 $('play').onclick=()=>{running=!running;schedule()};
 $('next').onclick=step;
@@ -936,6 +1041,11 @@ document.addEventListener('click',e=>{
     selectCountry(+target.dataset.id);
   }
 });
+$('lesson').onclick=()=>{
+  $('rules').close();
+  const world=createWorld([1,1,0,0,0,0],2,true);
+  showWorld(world,world.nations.find(c=>c.strategy===0).id,2);
+};
 $('help').onclick=()=>{
   document.querySelectorAll('#rules [data-rule]').forEach(el=>el.textContent=state.rules[el.dataset.rule]);
   openDialog('rules');
@@ -947,9 +1057,9 @@ const countFields=[...$('counts').querySelectorAll('input')];
 function readCounts(){return countFields.map(f=>+f.value)}
 function validSize(){return $('size').value!==''&&$('size').validity.valid}
 const ruleGroups=[
-  ['外交 · 生命收益',{trade:'互市',alliance:'缔结同盟',renew:'续盟'}],
-  ['战争 · 生命损失',{attack:'主动攻击（对方友善）',defend:'遭受攻击（己方友善）',mutual:'双方敌对（各扣）'}],
-  ['吞并',{bonus:'基础奖励',conversion:'剩余生命转化率 (%)',threshold:'吞并生命阈值',chance:'吞并成功概率 (%)'}]
+  ['外交 · 国力收益',{trade:'互市',alliance:'缔结同盟',renew:'续盟'}],
+  ['战争 · 国力损失',{attack:'主动攻击（对方友善）',defend:'遭受攻击（己方友善）',mutual:'双方敌对（各扣）'}],
+  ['吞并',{bonus:'基础奖励',conversion:'剩余国力值转化率 (%)',threshold:'吞并国力阈值',chance:'吞并成功概率 (%)'}]
 ];
 $('ruleFields').innerHTML=ruleGroups.map(([group,labels])=>
   '<h3>'+group+'</h3>'+Object.entries(labels).map(([key,label])=>
@@ -985,7 +1095,7 @@ $('even').onclick=()=>fillCounts(distribute(+$('size').value,strategies.map(()=>
 $('apply').onclick=()=>{$('settings').close();restart(readCounts(),readRules())};
 function resultsTable(rows,runs,turns){
   const best=key=>Math.min(...rows.map(row=>row[key]));
-  return '<p>已完成 '+runs+' 局，每局最多 '+turns+' 回合，按生存率排序</p><table><thead><tr><th>策略</th><th>样本数</th><th>生存率</th><th>平均存活回合</th><th>生命波动</th><th>濒危频率</th></tr></thead><tbody>'+
+  return '<p>已完成 '+runs+' 局，每局最多 '+turns+' 回合，按生存率排序</p><table><thead><tr><th>策略</th><th>样本数</th><th>生存率</th><th>平均存活回合</th><th>国力波动</th><th>濒危频率</th></tr></thead><tbody>'+
     rows.map(r=>'<tr><td style="color:'+mixColors[r.i]+'">'+r.name+'</td><td>'+r.n+'</td><td class="positive">'+r.rate.toFixed(2)+'%<span class="track"><i style="width:'+r.rate+'%;background:var(--mint)"></i></span></td><td>'+r.life.toFixed(1)+'</td><td class="'+(r.volatility===best('volatility')?'gold':'')+'">'+r.volatility.toFixed(2)+'</td><td class="'+(r.risk===best('risk')?'gold':'')+'">'+r.risk.toFixed(3)+'%</td></tr>').join('')+'</tbody></table>';
 }
 let batchJob=0,previousMix='';
