@@ -6,6 +6,14 @@ const html = readFileSync(new URL('index.html', import.meta.url), 'utf8');
 const scripts = Object.fromEntries([...html.matchAll(/<script id="(\w+)">([\s\S]*?)<\/script>/g)].map(m=>[m[1],m[2]]));
 new Function(Object.values(scripts).join('\n'));
 assert.doesNotMatch(html, /<(script|link|img)\b[^>]*(src|href)=|主动结盟|始终同盟/);
+// Offline play must never request the hosted analytics script.
+const loadAnalytics = new Function('location','window','document',scripts.analytics);
+loadAnalytics({protocol:'file:'},{},{});
+const sources = [];
+loadAnalytics({protocol:'https:'},{},{
+  createElement:()=>({}), head:{appendChild:script=>sources.push(script.src)}
+});
+assert.deepEqual(sources,['/_vercel/insights/script.js']);
 const {createWorld,advance,encounter,act,distribute,policyCounts,newStats,accumulate,metrics,canFight,checkEnd,initialCounts,strategies,trial,mergeStats} =
   new Function(scripts.engine+';return {createWorld,advance,encounter,act,distribute,policyCounts,newStats,accumulate,metrics,canFight,checkEnd,initialCounts,strategies,trial,mergeStats}')();
 assert.deepEqual(strategies,['始终友善','始终敌对','以牙还牙','纯随机','偏善随机','偏恶随机']);
