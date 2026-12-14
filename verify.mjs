@@ -100,6 +100,43 @@ assert.equal(peace.memory[mirror.id*2+other.id],3);
 assert.ok(peace.ended);assert.equal(peace.relations.size,0);
 other.strategy=2;checkEnd(peace);advance(peace);advance(peace);
 assert.ok(!peace.ended); // Two mirrors can take turns retaliating.
+// Reward uses post-combat HP before annexation clears it. Mutual attacks cost 8.
+for(const [remaining,reward] of [[0,10],[5,13],[10,15],[15,18],[20,20]]){
+  const battle=createWorld([0,2,0,0,0,0],2,true);
+  battle.turn=1;
+  battle.rng=()=>0;
+  const [winner,loser]=battle.alive;
+  loser.hp=remaining+8;
+  encounter(battle,winner,loser);
+  assert.equal(loser.dead,1);
+  assert.equal(winner.hp,80-8+reward);
+}
+const custom={trade:4,alliance:5,renew:6,attack:2,defend:7,mutual:100,bonus:0,conversion:25,threshold:40,chance:100};
+const testWorld=createWorld([2,0,0,0,0,0],2,true,custom);
+testWorld.turn=1;
+const [left,right]=testWorld.alive;
+for(const hp of [84,89,95]){
+  encounter(testWorld,left,right);
+  assert.deepEqual([left.hp,right.hp],[hp,hp]);
+}
+left.strategy=1;
+left.hp=50;right.hp=48;
+encounter(testWorld,left,right);
+assert.deepEqual([left.hp,right.hp],[48,41]);
+testWorld.rules={...custom,chance:0};
+encounter(testWorld,left,right);
+assert.deepEqual([left.hp,right.hp],[46,34]);
+testWorld.rules=custom;
+encounter(testWorld,left,right);
+assert.deepEqual([left.hp,right.hp],[51,0]);
+const pair=[0,2,0,0,0,0];
+const sudden=createWorld(pair,2,true,custom);
+advance(sudden);
+assert.equal(sudden.alive.length,1);
+assert.equal(sudden.alive[0].hp,1);
+const expected=newStats();
+accumulate(expected,sudden,100);
+assert.deepEqual(trial(pair,100,2,custom),expected);
 const duel=createWorld([0,2,0,0,0,0],2,true);
 for(let i=0;i<20;i++)advance(duel);
 assert.ok(duel.ended);assert.equal(duel.alive.length,1);

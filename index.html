@@ -128,6 +128,14 @@ dialog h3{font-size:14px;margin:16px 0 5px;color:var(--gold)}
 .setting input{width:100%;padding:5px 8px}
 .setting small{display:block}
 .setting span{text-align:right;color:var(--dim);font-size:13px}
+#gameRules{margin-top:14px;border-top:1px solid var(--line)}
+#gameRules summary{cursor:pointer;padding:14px 0 0;color:var(--gold)}
+#gameRules summary small{float:right}
+#ruleFields{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:10px 16px}
+#ruleFields h3{grid-column:1/-1;margin:6px 0 0}
+#ruleFields label{display:grid;gap:5px;color:#c5d2df;font-size:13px}
+#ruleFields input{width:100%;padding:6px}
+#ruleFields input:invalid{border-color:var(--red)}
 #mix{display:flex;overflow:hidden;border-radius:6px;height:7px;margin:16px 0}
 #experiment{width:min(94vw,810px)}
 #experiment label{display:flex;align-items:center;gap:8px;white-space:nowrap}
@@ -212,6 +220,13 @@ aside{display:block}#details{max-height:none}.round{gap:5px;margin-right:3px}.ro
   <div id="mix"></div>
   <div class="line"><small>各国策略 · 数量与占比</small><div class="row"><button class="flat" id="even">平均分配</button><button class="flat gold" id="balance">按比例配平</button></div></div>
   <div id="counts"></div>
+  <details id="gameRules">
+    <summary>游戏规则 <small id="ruleStatus"></small></summary>
+    <p>输入 0–100 的整数。损失填正数，填 0 表示不扣生命。应用后，随机重开和多局模拟均沿用这些规则。</p>
+    <div id="ruleFields"></div>
+    <p>生命归零必被吞并。双方同时归零时，胜方至少保留 1 点生命。</p>
+    <button id="resetRules" class="flat gold">恢复默认规则</button>
+  </details>
   <div class="footer"><span id="sum"></span><button class="primary" id="apply">应用并随机重开</button></div>
 </dialog>
 <dialog id="countries">
@@ -234,7 +249,7 @@ aside{display:block}#details{max-height:none}.round{gap:5px;margin-right:3px}.ro
 <dialog id="rules">
   <div class="sectionHead"><h2>观测指南</h2><button class="flat" data-close data-icon="close" title="关闭"></button></div>
   <h3>观察列国</h3>
-  <p>每国初始生命 80，上限 100。点击领土或国名可查看该国与所有存续国的关系、调整策略。点击海面或按 Esc 返回全局。拖动地图平移，滚轮缩放。空格暂停或继续，方向键 → 单步。国名旁是生命值，下方显示策略和当前关系。多种关系并存时依次优先显示交战、同盟、友好，无关系时显示中立。</p>
+  <p>每国初始生命 80，上限 100。点击领土或国名可查看该国与所有存续国的关系、调整策略。点击海面或按 Esc 返回全局。拖动地图平移，滚轮缩放。空格暂停或继续，方向键 → 单步。国名下方显示生命条和策略。悬停可查看具体生命值，选中国家后可查看与其他国家的关系。</p>
   <h3>外交与记忆</h3>
   <p>首回合约四分之一、之后每回合约十三分之一的存续国发起接触。发起方随机选择一个陆地邻国，无邻国则跳过。各国同时表态，逐对结算。以牙还牙只记对方上一次对自己的行为，即使关系过期也保留记忆。</p>
   <p>只有共用陆地边界的邻国才能接触，隔海或仅角点相接不算。双方互相示好时，若已有同盟则续盟，若处于友好期则结盟，其他情况下建立互市友好关系。只要一方敌对就会交战。</p>
@@ -242,18 +257,18 @@ aside{display:block}#details{max-height:none}.round{gap:5px;margin-right:3px}.ro
   <table aria-label="行动与生命值">
     <thead><tr><th>行动</th><th>生命值变化</th></tr></thead>
     <tbody>
-      <tr><td>互市友好</td><td>双方各 +1</td></tr>
-      <tr><td>缔结同盟</td><td>双方各 +3</td></tr>
-      <tr><td>续盟</td><td>双方各 +2</td></tr>
-      <tr><td>主动攻击</td><td>发难方 −6</td></tr>
-      <tr><td>遭受攻击</td><td>受攻方 −10</td></tr>
-      <tr><td>双方交战（互相敌对）</td><td>双方各 −8</td></tr>
-      <tr><td>成功吞并</td><td>胜方战后 +10</td></tr>
+      <tr><td>互市友好</td><td>双方各 +<span data-rule="trade"></span></td></tr>
+      <tr><td>缔结同盟</td><td>双方各 +<span data-rule="alliance"></span></td></tr>
+      <tr><td>续盟</td><td>双方各 +<span data-rule="renew"></span></td></tr>
+      <tr><td>主动攻击</td><td>发难方 −<span data-rule="attack"></span></td></tr>
+      <tr><td>遭受攻击</td><td>受攻方 −<span data-rule="defend"></span></td></tr>
+      <tr><td>双方交战（互相敌对）</td><td>双方各 −<span data-rule="mutual"></span></td></tr>
+      <tr><td>成功吞并</td><td>胜方 +<span data-rule="bonus"></span> 及剩余生命奖励</td></tr>
     </tbody>
   </table>
   <p>新接触会替换原关系。同盟、友好、交战分别保持 12、7、4 回合，之后回到中立。连线表示最近的关系，生命变化只在接触时结算。全局中立不画线，选中后以灰色表示中立国。</p>
   <h3>吞并与共存</h3>
-  <p>交战后较弱一方生命 ≤ 20 时有 45% 概率被吞并，归零必被吞并。平手随机决定强弱。胜方接收全部领地并恢复 10 点。吞并后立即按新边界更新邻国。</p>
+  <p>交战后较弱一方生命 ≤ <span data-rule="threshold"></span> 时有 <span data-rule="chance"></span>% 概率被吞并，归零必被吞并。平手随机决定强弱。胜方接收全部领地，恢复 <span data-rule="bonus"></span> 点生命，另加败方战后剩余生命的 <span data-rule="conversion"></span>%（四舍五入），胜方最终生命限制在 1 至 100 点。吞并后立即按新边界更新邻国。</p>
   <p>仅剩一国，或存续国再无可能发起交战时，游戏自动结束。有邻国的国家采取敌对或随机策略，或以牙还牙仍记得某个邻国的敌意，都可能再起战事。结束后仍可查看各国，调整策略使战事重新成为可能后可按继续。</p>
   <h3>随机实验</h3>
   <p>重开与多局模拟沿用所有国家当前设定的策略数量，包含已被吞并者。新局重新分配位置和策略。模拟采用同一规则，每局独立，不改变当前世界。刷新页面会清空本次进度。</p>
@@ -261,6 +276,7 @@ aside{display:block}#details{max-height:none}.round{gap:5px;margin-right:3px}.ro
 <script id="engine">
 "use strict";
 const strategies=['始终友善','始终敌对','以牙还牙','纯随机','偏善随机','偏恶随机'];
+const defaultRules=Object.freeze({trade:1,alliance:3,renew:2,attack:6,defend:10,mutual:8,bonus:10,conversion:50,threshold:20,chance:45});
 const initialCounts=[8,8,8,10,8,8];
 const descriptions=['每次都示好','每次都发起交战','初次示好，此后模仿对方上次行动','示好与敌对各 50%','75% 示好，25% 敌对','25% 示好，75% 敌对'];
 const names='霜原 云泽 临川 赤岩 碧海 苍岚 星野 白沙 长宁 南越 松庭 安澜 月港 金陵 漠北 青丘 风陵 寒川 景明 落霞 岚山 朔方 千岛 青藤 锦城 永昼 沧溟 瑞安 玄州 鹤鸣 烟罗 望舒 河西 北辰 凌霄 夜阑 龙渊 扶桑 天枢 浮光 新月 流云 紫荆 银湾 远山 归墟 雪岭 平原 云梦 日照 新安 清源 广陵 洛水 玉衡 青崖 明镜 临海 苍梧 夏阳 楚泽 山南 望海 鹤川 烟雨 玄霜 昭阳 凌云 白露 东篱 南山 长风 西岭 竹海 澜沧 昆仑 安远 玉京 星罗 泉城 净土 翠微 绿洲 平湖 太华 双河 赤水 凌波 锦绣 琅琊 海宁 天河 长安 松雪 蓬莱 维扬 桃源 安平 宁川 琼州'.split(' ');
@@ -389,13 +405,13 @@ function provinceGrid(s){
   }
   return {pixels,shade,data,w,h,N,hit};
 }
-function createWorld(counts,seed,live=false){
+function createWorld(counts,seed,live=false,rules=defaultRules){
   const rng=randomGenerator(seed),n=sum(counts),land=landscape(seed);
   const policies=shuffle(counts.flatMap((k,i)=>Array(k).fill(i)),rng);
   const labels=shuffle(names.slice(),rng);
   const nations=sites(n,land,rng).map((p,i)=>({...p,id:i,name:labels[i],strategy:policies[i],hp:80,
     neighbors:new Set(),turns:0,mean:0,m2:0,danger:0,areas:1,dead:0,by:-1,history:[80],events:[]}));
-  const s={seed,rng,n,land,live,nations,alive:nations.slice(),turn:0,owners:nations.map(c=>c.id),
+  const s={rules,seed,rng,n,land,live,nations,alive:nations.slice(),turn:0,owners:nations.map(c=>c.id),
     memory:new Uint8Array(n*n),relations:new Map(),events:[],revision:0,ended:false};
   const grid=provinceGrid(s);
   if(live)s.grid=grid;
@@ -450,23 +466,24 @@ function encounter(s,a,b){
   const key=Math.min(ab,ba),previous=s.relations.get(key);
   const kind=war?3:previous&&previous.kind!==3?2:1;
   s.memory[ab]=x;s.memory[ba]=y;
-  const oldA=a.hp,oldB=b.hp;
+  const oldA=a.hp,oldB=b.hp,r=s.rules;
   if(kind===3){
-    a.hp=Math.max(0,a.hp-(x===y?8:x===3?6:10));
-    b.hp=Math.max(0,b.hp-(x===y?8:y===3?6:10));
+    a.hp=Math.max(0,a.hp-(x===y?r.mutual:x===3?r.attack:r.defend));
+    b.hp=Math.max(0,b.hp-(x===y?r.mutual:y===3?r.attack:r.defend));
   }else{
-    const gain=kind===1?1:previous.kind===2?2:3;
+    const gain=kind===1?r.trade:previous.kind===2?r.renew:r.alliance;
     a.hp=Math.min(100,a.hp+gain);b.hp=Math.min(100,b.hp+gain);
   }
   s.relations.set(key,{a,b,kind,until:s.turn+durations[kind]});
   if(s.live)record(s,kind,a,b,[a.hp-oldA,b.hp-oldB],kind===2&&previous.kind===2);
-  if(kind!==3||Math.min(a.hp,b.hp)>20)return;
+  if(kind!==3||Math.min(a.hp,b.hp)>r.threshold)return;
   const [winner,loser]=a.hp>b.hp||(a.hp===b.hp&&s.rng()<.5)?[a,b]:[b,a];
-  if(loser.hp>0&&s.rng()>=.45)return;
+  if(loser.hp>0&&s.rng()>=r.chance/100)return;
+  const reward=r.bonus+Math.round(loser.hp*r.conversion/100);
   loser.dead=s.turn;loser.by=winner.id;loser.hp=0;
   s.alive.splice(s.alive.indexOf(loser),1);
   winner.areas+=loser.areas;loser.areas=0;
-  winner.hp=Math.min(100,winner.hp+10);
+  winner.hp=Math.max(1,Math.min(100,winner.hp+reward));
   for(let i=0;i<s.n;i++)if(s.owners[i]===loser.id)s.owners[i]=winner.id;
   mergeBorders(winner,loser);
   s.revision++;
@@ -504,8 +521,8 @@ function accumulate(stats,s,horizon=s.turn){
     row.sd+=Math.sqrt(c.m2/c.turns);row.danger+=c.danger;
   }
 }
-function trial(counts,turns,seed){
-  const world=createWorld(counts,seed);
+function trial(counts,turns,seed,rules=defaultRules){
+  const world=createWorld(counts,seed,false,rules);
   while(!world.ended&&world.turn<turns)advance(world);
   const stats=newStats();
   accumulate(stats,world,turns);
@@ -666,14 +683,9 @@ function draw(time){
   }
   const fs=labelSize();
   ctx.textAlign='center';ctx.textBaseline='top';
-  const status=new Uint8Array(state.n);
-  for(const {a,b,kind} of state.relations.values()){
-    status[a.id]=Math.max(status[a.id],kind);
-    status[b.id]=Math.max(status[b.id],kind);
-  }
   for(const c of state.alive){
     const px=X(c),py=Y(c);
-    if(px<-50||py<-55||px>vw+50||py>vh+25)continue;
+    if(px<-50||py<-60||px>vw+50||py>vh+25)continue;
     const self=c.id===selected,active=self||c.id===hover;
     const r=focus&&!self?relation(selected,c.id)?.kind||0:-1;
     const color=active?'#ffe19e':r>=0?relColors[r]:'#fff3d8';
@@ -681,25 +693,21 @@ function draw(time){
       ctx.beginPath();ctx.arc(px,py,active?9:7,0,Math.PI*2);ctx.lineWidth=1.7;
       ctx.strokeStyle=c.hp<=20?'#ff6556':color;ctx.stroke();
     }
-    ctx.fillStyle=color;ctx.strokeStyle='#111c2a';ctx.lineWidth=1.6;
+    ctx.fillStyle=palette[c.color];ctx.strokeStyle='#111c2a';ctx.lineWidth=1.6;
     ctx.beginPath();ctx.arc(px,py,active?5:3.6,0,Math.PI*2);ctx.fill();ctx.stroke();
     const size=active?fs+2:fs;
-    const bw=Math.round(size*4.3),bx=Math.round(px-bw/2),by=Math.round(py+8);
+    ctx.font='600 '+size+'px "PingFang SC","Microsoft YaHei",sans-serif';
+    ctx.fillStyle=active?'#ffedbd':r===0?'#c3cbd6':'#fffcf2';ctx.strokeStyle='#0a1323aa';ctx.lineWidth=3.3;
+    ctx.strokeText(c.name,px,py+9);ctx.fillText(c.name,px,py+9);
+    const bw=Math.round(size*4.3),bx=Math.round(px-bw/2),by=Math.round(py+size+12);
     ctx.fillStyle='#081423ed';ctx.fillRect(bx-1,by-1,bw+2,5);
     ctx.fillStyle=c.hp<=20?'#ff726b':c.hp<55?'#f4ca76':'#73e4b1';
     ctx.fillRect(bx,by,Math.max(1,Math.round(bw*c.hp/100)),3);
-    ctx.font='600 '+size+'px "PingFang SC","Microsoft YaHei",sans-serif';
-    ctx.fillStyle=active?'#ffedbd':r===0?'#c3cbd6':'#fffcf2';ctx.strokeStyle='#0a1323aa';ctx.lineWidth=3.3;
-    const name=c.name+' '+c.hp;
-    ctx.strokeText(name,px,py+14);ctx.fillText(name,px,py+14);
-    const kind=status[c.id],detailSize=Math.max(10,size-2);
+    const detailSize=Math.max(10,size-2),strategy=strategies[c.strategy];
     ctx.font='600 '+detailSize+'px "PingFang SC","Microsoft YaHei",sans-serif';
-    const strategy=strategies[c.strategy],lineY=py+size+16;
-    const left=px-detailSize-2,right=px+ctx.measureText(strategy).width/2+2;
+    ctx.fillStyle=r===0?'#aeb8c4':'#dce5ef';
     ctx.strokeStyle='#071321e6';
-    ctx.strokeText(strategy,left,lineY);ctx.fillText(strategy,left,lineY);
-    ctx.fillStyle=kind?relColors[kind]:'#dce5ef';
-    ctx.strokeText(relNames[kind],right,lineY);ctx.fillText(relNames[kind],right,lineY);
+    ctx.strokeText(strategy,px,by+6);ctx.fillText(strategy,px,by+6);
   }
   if(annexations.length)drawAnnexations(time,X,Y);
 }
@@ -717,7 +725,7 @@ function locate(x,y){
   for(let i=state.alive.length-1;i>=0;i--){
     const c=state.alive[i],dx=Math.abs(mx-c.x)*v.sx,dy=(my-c.y)*v.sy;
     const size=fs+(c.id===selected||c.id===hover?2:0),detail=Math.max(10,size-2);
-    if(dy>=-6&&dy<=16+size+detail&&dx<=(dy<7?9:dy<16+size?size*2.2:detail*3+2))return c.id;
+    if(dy>=-6&&dy<=19+size+detail&&dx<=(dy<7?9:dy<18+size?size*2.2:detail*2+2))return c.id;
   }
   return atlas.hit(mx,my);
 }
@@ -896,9 +904,9 @@ function schedule(){
   $('play').title=state.ended?'游戏结束':(running?'暂停':'继续')+'（空格）';
   $('status').classList.toggle('paused',!running);
 }
-function restart(counts){
+function restart(counts,rules=state?.rules ?? defaultRules){
   annexations=[];
-  state=createWorld(counts,Math.floor(Math.random()*4294967296),true);
+  state=createWorld(counts,Math.floor(Math.random()*4294967296),true,rules);
   advance(state);
   atlas=makeAtlas(state);setZoom(1);running=true;
   selectCountry(-1);schedule();
@@ -928,30 +936,53 @@ document.addEventListener('click',e=>{
     selectCountry(+target.dataset.id);
   }
 });
-$('help').onclick=()=>openDialog('rules');
+$('help').onclick=()=>{
+  document.querySelectorAll('#rules [data-rule]').forEach(el=>el.textContent=state.rules[el.dataset.rule]);
+  openDialog('rules');
+};
 $('all').onclick=()=>{$('roster').innerHTML=ranked().map(countryRow).join('');openDialog('countries');$('roster').scrollTop=0};
 const mixColors=['#60c8a7','#ed827c','#b8a1e1','#d9ba76','#83b883','#c88662'];
 $('counts').innerHTML=strategies.map((name,i)=>'<label class="setting"><div><b style="color:'+mixColors[i]+'">'+name+'</b><small>'+descriptions[i]+'</small></div><input type="number" min="0" max="100" aria-label="'+name+'数量"><span></span></label>').join('');
 const countFields=[...$('counts').querySelectorAll('input')];
 function readCounts(){return countFields.map(f=>+f.value)}
 function validSize(){return $('size').value!==''&&$('size').validity.valid}
+const ruleGroups=[
+  ['外交 · 生命收益',{trade:'互市',alliance:'缔结同盟',renew:'续盟'}],
+  ['战争 · 生命损失',{attack:'主动攻击（对方友善）',defend:'遭受攻击（己方友善）',mutual:'双方敌对（各扣）'}],
+  ['吞并',{bonus:'基础奖励',conversion:'剩余生命转化率 (%)',threshold:'吞并生命阈值',chance:'吞并成功概率 (%)'}]
+];
+$('ruleFields').innerHTML=ruleGroups.map(([group,labels])=>
+  '<h3>'+group+'</h3>'+Object.entries(labels).map(([key,label])=>
+    '<label>'+label+'<input name="'+key+'" type="number" min="0" max="100" required></label>'
+  ).join('')).join('');
+const ruleInputs=[...$('ruleFields').querySelectorAll('input')];
+function readRules(){return Object.fromEntries(ruleInputs.map(f=>[f.name,f.valueAsNumber]))}
+function ruleMode(rules){return Object.keys(defaultRules).every(k=>rules[k]===defaultRules[k])?'默认':'自定义'}
+function fillRules(rules){
+  for(const f of ruleInputs)f.value=rules[f.name];
+  checkSettings();
+}
+$('resetRules').onclick=()=>fillRules(defaultRules);
+$('ruleFields').oninput=checkSettings;
 function checkSettings(){
   const n=+$('size').value,counts=readCounts(),total=sum(counts);
   const valid=validSize()&&countFields.every(f=>f.value!==''&&f.validity.valid);
   $('sum').textContent=valid?'已分配 '+total+' / '+n+' 国':'请输入范围内的整数';
   $('sum').className=valid&&total===n?'positive':'negative';
-  $('apply').disabled=!valid||total!==n;
+  const rulesValid=ruleInputs.every(f=>f.validity.valid);
+  $('ruleStatus').textContent=rulesValid?ruleMode(readRules()):'请输入 0–100 的整数';
+  $('apply').disabled=!valid||total!==n||!rulesValid;
   $('balance').disabled=!valid;$('even').disabled=!validSize();
   countFields.forEach((f,i)=>f.nextElementSibling.textContent=valid?(counts[i]*100/n).toFixed(1)+'%':'—');
   $('mix').innerHTML=counts.map((count,i)=>'<i style="flex:'+Math.max(0,count)+';background:'+mixColors[i]+'"></i>').join('');
 }
 function fillCounts(counts){countFields.forEach((f,i)=>f.value=counts[i]);checkSettings()}
-$('setup').onclick=()=>{$('size').value=state.n;fillCounts(policyCounts(state));openDialog('settings')};
+$('setup').onclick=()=>{$('size').value=state.n;fillRules(state.rules);fillCounts(policyCounts(state));openDialog('settings')};
 $('size').oninput=checkSettings;
 $('counts').oninput=checkSettings;
 $('balance').onclick=()=>fillCounts(distribute(+$('size').value,readCounts()));
 $('even').onclick=()=>fillCounts(distribute(+$('size').value,strategies.map(()=>1)));
-$('apply').onclick=()=>{$('settings').close();restart(readCounts())};
+$('apply').onclick=()=>{$('settings').close();restart(readCounts(),readRules())};
 function resultsTable(rows,runs,turns){
   const best=key=>Math.min(...rows.map(row=>row[key]));
   return '<p>已完成 '+runs+' 局，每局最多 '+turns+' 回合，按生存率排序</p><table><thead><tr><th>策略</th><th>样本数</th><th>生存率</th><th>平均存活回合</th><th>生命波动</th><th>濒危频率</th></tr></thead><tbody>'+
@@ -966,8 +997,8 @@ function stopBatch(){
 }
 $('experiment').onclose=()=>{stopBatch();schedule()};
 $('batch').onclick=()=>{
-  const counts=policyCounts(state),mix=counts.join(',');
-  $('configNote').textContent='每局 '+state.n+' 国，沿用当前策略数量，随机重排位置与策略。当前世界暂停，关闭窗口后恢复。';
+  const counts=policyCounts(state),mix=JSON.stringify([counts,state.rules]);
+  $('configNote').textContent='每局 '+state.n+' 国，沿用当前策略数量与'+ruleMode(state.rules)+'规则，随机重排位置与策略。当前世界暂停，关闭窗口后恢复。';
   if(mix!==previousMix||!$('results').querySelector('table')){
     $('results').innerHTML='<div class="empty">点击「开始模拟」比较各策略的生存时间和稳定性。</div>';
   }
@@ -982,7 +1013,7 @@ $('run').onclick=()=>{
   let done=0;
   $('run').disabled=true;$('runs').disabled=true;$('turns').disabled=true;
   $('results').innerHTML='<p id="progressText">正在生成世界…</p><progress id="progress" max="'+runs+'" value="0"></progress>';
-  const nextArgs=()=>[counts,turns,Math.floor(Math.random()*4294967296)];
+  const nextArgs=()=>[counts,turns,Math.floor(Math.random()*4294967296),state.rules];
   function receive(partial){
     if(token!==batchJob||!$('experiment').open)return;
     mergeStats(stats,partial);done++;
