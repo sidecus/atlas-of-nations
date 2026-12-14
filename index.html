@@ -1,0 +1,1004 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0d1721">
+<title>列国志 · 外交与生存模拟</title>
+<style>
+:root{color-scheme:dark;--ink:#eef2f4;--dim:#96a9bb;--line:#283746;--gold:#edcc90;--mint:#62d7b3;--red:#ff827e;--blue:#74bdff;--panel:#111c28;--serif:"Songti SC","STSong","Noto Serif CJK SC",serif}
+*{box-sizing:border-box}
+body{margin:0;background:#0a1521;color:var(--ink);font:14px/1.5 "PingFang SC","Microsoft YaHei",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+button,select,input{font:inherit;font-variant-numeric:tabular-nums;color:inherit;background:transparent;border:1px solid var(--line);border-radius:8px;padding:8px 12px}
+button,select{cursor:pointer}
+button{display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;transition:background .15s,color .15s}
+button:hover,select:hover{background:#ffffff0e;color:white}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+input,select{background:#0c1621}
+input[type=number]{width:90px;text-align:center}
+svg{display:block;flex-shrink:0}
+h1,h2,h3,p{margin:0}
+h2{font-size:16px;letter-spacing:.05em;font-weight:600}
+small,.muted{color:var(--dim);font-size:12px}
+.gold{color:var(--gold)}
+.positive{color:var(--mint)}
+.negative{color:var(--red)}
+.row,header,.brand,.controls,.sectionHead,.pair,.line,.footer,.key,.metric,.headActions{display:flex;align-items:center}
+.row{gap:8px}
+.between,.sectionHead,.footer,.line{justify-content:space-between}
+.flat{border:0;background:none;padding:6px;color:var(--dim)}
+.primary{color:#251f16;background:var(--gold);border-color:#f2d6a4;font-weight:600}
+.primary:hover{color:#15120f;background:#ffdfa5}
+header{height:76px;background:#101a25;border-bottom:1px solid #314050;padding:0 24px;justify-content:space-between;gap:16px}
+.brand{gap:12px}
+.brand h1{font:700 25px/1.1 var(--serif);letter-spacing:5px;color:#fff1d4}
+.brand small{color:#bba77f;font:10px Georgia,serif;display:block;letter-spacing:2.2px;margin-top:5px}
+.controls{gap:5px}
+.round{margin-right:10px;display:flex;align-items:center;gap:9px;color:#acbccb;font-size:13px}
+.round b{font:600 21px Georgia,serif;color:#f5f7fa}
+.live{width:7px;height:7px;border-radius:50%;background:var(--mint);box-shadow:0 0 9px #61deb077}
+.live.paused{background:var(--gold);box-shadow:none}
+.square{width:36px;height:36px;padding:0}
+#play{color:var(--gold);background:#edcc9014;border-color:#edcc904d}
+.speeds{background:#0a131e;border-radius:8px;padding:3px;display:flex;margin:0 6px}
+.speeds button{font-size:13px;border:none;padding:5px 10px;color:var(--dim);border-radius:6px}
+.speeds .active{color:white;background:#314151}
+.headActions{gap:10px}
+main{height:calc(100dvh - 76px);display:grid;grid-template-columns:minmax(0,1fr) clamp(326px,25vw,390px)}
+#map{position:relative;isolation:isolate;overflow:hidden;background:#0b2234;min-height:0}
+canvas{display:block}
+#world{width:100%;height:100%;position:absolute;touch-action:none;cursor:grab;outline-offset:-3px}
+#map:after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 90px #030c1766;pointer-events:none;z-index:0}
+.glass{position:absolute;z-index:1;background:#0b1825ed;border:1px solid #90b9d238;border-radius:10px;box-shadow:0 4px 18px #03111b40;backdrop-filter:blur(10px)}
+#metrics{top:20px;left:20px;display:flex;padding:13px 0}
+.metric{padding:0 17px;gap:9px}
+.metric+.metric{border-left:1px solid #ffffff21}
+.metric b{font-size:18px;font-weight:600;line-height:1.15}
+.metric small{margin-left:-6px}
+.metric span{color:#b4c4d2;font-size:13px}
+#legend{bottom:20px;left:20px;display:flex;align-items:center;gap:18px;padding:8px 12px 8px 16px}
+.key{gap:7px;font-size:13px;color:#dde7f0}
+.sample{width:24px;position:relative;border-top:2px solid}
+.sample:after{content:"";position:absolute;left:9px;top:-4px;width:6px;height:6px;background:currentColor;border-radius:50%}
+.ally{color:var(--blue)}
+.friend{color:var(--mint);border-top-style:dashed}
+.neutral{color:#a0adbf;border-top:1px solid transparent}
+.enemy{color:var(--red)}
+.enemy:after{border-radius:0;transform:rotate(45deg)}
+#links{border-radius:5px;border-left:1px solid #ffffff20;padding-left:14px}
+.zoom{bottom:20px;right:20px;display:grid;padding:3px}
+.zoom button{color:#dae4ef}
+.zoom button+button{border-top:1px solid #ffffff18;border-radius:0}
+#tip{pointer-events:none;display:none;padding:10px 13px;min-width:140px;font-size:13px}
+#tip .line{margin-top:5px;gap:20px}
+#compass{position:absolute;right:23px;top:22px;opacity:.83;pointer-events:none}
+#hint{position:absolute;bottom:27px;right:85px;color:#aec4d3;font-size:12px;text-shadow:0 1px 4px #06101a;pointer-events:none}
+aside{min-height:0;background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden}
+section{padding:20px 21px}
+.sectionHead{margin-bottom:14px}
+.sectionHead .flat{font-size:12px;padding:4px}
+#ending{background:#27292b;border-bottom:1px solid #635640;color:var(--gold);padding:12px 20px;grid-column:1/-1}
+#ending small{display:block;color:#decba9;margin-top:3px}
+#leaders{border-bottom:1px solid var(--line)}
+.listLabels,.country{display:grid;grid-template-columns:24px 1fr 78px 30%;align-items:center;gap:4px}
+.listLabels{font-size:12px;color:var(--dim);padding:0 0 7px}
+.country{border:0;width:100%;text-align:left;padding:9px 0;border-radius:5px}
+.country .row{font-weight:500}
+.country .place{font:italic 15px Georgia;color:var(--dim);text-align:center;margin-right:6px}
+.country:nth-child(-n+3) .place{color:var(--gold)}
+.health{display:flex;align-items:center;justify-content:flex-end;gap:6px;font-size:13px}
+.health strong{min-width:26px;text-align:right;font-weight:500}
+.track{display:block;flex:1;height:5px;background:#2a3a49;border-radius:5px;overflow:hidden}
+.track i{display:block;height:100%;border-radius:5px;transition:width .3s}
+#journal{display:flex;flex-direction:column;flex:1;min-height:0;padding-bottom:0}
+.scroll{overflow:auto;scrollbar-width:thin;scrollbar-color:#334656 transparent;min-height:0;overscroll-behavior:contain}
+#feed{flex:1;margin:0 -8px;padding:0 8px 16px}
+#eventFilter{padding:4px 8px;font-size:12px;background:#172431;color:#c3d0dd}
+.stamp{display:flex;gap:10px;align-items:center;color:#849bb0;font-size:12px;margin:8px 0 5px}
+.stamp:after{content:"";height:1px;background:#243342;flex:1}
+.stamp:first-child{margin-top:0}
+.event{font-size:13px;display:flex;gap:10px;align-items:flex-start;padding:8px 0;line-height:23px;color:#abbccc}
+.event button{color:#f3f6fa;border:none;padding:0 3px;font-weight:500;display:inline;white-space:normal}
+.badge{display:grid;place-items:center;flex-shrink:0;width:25px;height:25px;border-radius:7px;background:color-mix(in srgb,currentColor 12%,transparent)}
+#details{border-bottom:1px solid var(--line);padding-bottom:14px;max-height:65%;overflow:auto}
+#details[hidden], [hidden]{display:none!important}
+#details h2{font:700 22px var(--serif)}
+#details .sectionHead{margin-bottom:12px}
+#strategy{padding:5px 7px}
+#history{width:100%;height:55px;margin:8px 0}
+#pairs{max-height:166px;margin-top:6px}
+.pair{justify-content:space-between;width:100%;border:0;font-size:13px;padding:6px 3px}
+.pair small{font-size:11px}
+dialog{width:min(92vw,600px);max-height:92dvh;border:1px solid #384a5b;color:var(--ink);background:#131f2d;border-radius:17px;padding:24px;box-shadow:0 24px 90px #030811a6;scrollbar-width:thin}
+dialog::backdrop{background:#030a13ad;backdrop-filter:blur(5px)}
+dialog h2{font-size:20px}
+dialog p{font-size:13px;line-height:1.85;color:#b2c2d1;margin:10px 0}
+dialog h3{font-size:14px;margin:16px 0 5px;color:var(--gold)}
+.footer{gap:10px;border-top:1px solid var(--line);padding-top:16px;margin-top:18px}
+.setting{display:grid;grid-template-columns:1fr 80px 50px;gap:12px;align-items:center;padding:6px 0}
+.setting input{width:100%;padding:5px 8px}
+.setting small{display:block}
+.setting span{text-align:right;color:var(--dim);font-size:13px}
+#mix{display:flex;overflow:hidden;border-radius:6px;height:7px;margin:16px 0}
+#experiment{width:min(94vw,810px)}
+#experiment label{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.wrap{flex-wrap:wrap;gap:12px}
+#results{min-height:180px;margin-top:14px;overflow:auto}
+table{border-collapse:collapse;width:100%;text-align:right;white-space:nowrap;font-size:13px}
+td,th{padding:11px 6px;border-bottom:1px solid var(--line)}
+th{font-weight:500;color:var(--dim)}
+td:first-child,th:first-child{text-align:left}
+td .track{margin-top:4px;height:3px}
+progress{width:100%;accent-color:var(--gold)}
+.empty{color:var(--dim);text-align:center;padding:26px 0;font-size:13px}
+#roster{max-height:60vh}
+@media(max-height:760px) and (min-width:901px){section{padding:14px 16px}.country{padding:6px 0}.sectionHead{margin-bottom:8px}#pairs{max-height:108px}}
+@media(max-width:1170px){header{padding:0 14px;gap:6px}.brand{gap:7px}.headActions{gap:5px}.headActions button{padding:8px}.speeds button{padding:5px 7px}#hint{display:none}.metric{padding:0 11px;gap:6px}.metric small{margin-left:-3px}}
+@media(max-width:990px){.headActions button span{display:none}.headActions button{width:36px}.brand small{display:none}.brand h1{font-size:21px}}
+@media(max-width:900px){
+header{height:auto;flex-wrap:wrap;padding:10px 14px;gap:10px}.brand svg{width:32px;height:32px}.controls{order:3;flex-basis:100%;justify-content:center}
+main{display:block;height:auto}#map{height:clamp(410px,72vw,650px)}aside{border-left:0;border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr}#journal{height:395px}#details{max-height:440px}
+.headActions button span{display:inline}.headActions button{width:auto}#metrics{top:10px;left:10px;padding:9px 0}.metric span{font-size:12px}
+#legend{left:10px;bottom:10px;gap:12px;padding:5px 8px}.zoom{right:10px;bottom:10px}#compass{right:10px;top:10px;width:48px}
+}
+@media(max-width:650px){
+aside{display:block}#details{max-height:none}.round{gap:5px;margin-right:3px}.round b{font-size:17px}.controls{gap:3px}.speeds{margin:0 1px}.speeds button{padding:5px 6px}.square{width:32px;height:32px}
+#map{height:clamp(390px,56dvh,520px)}.headActions button span,#compass{display:none}.metric{padding:0 9px;gap:5px}.metric svg{width:14px}.metric b{font-size:15px}.key{gap:4px;font-size:11px}.sample{width:14px}.sample:after{left:4px}#legend{gap:8px}#links{padding-left:8px}dialog{padding:16px}.setting{grid-template-columns:1fr 62px 40px;gap:7px}.setting small{font-size:11px}.footer{flex-wrap:wrap}section{padding:16px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><svg width="44" height="44" viewBox="0 0 48 48" fill="none" stroke="#e6c386"><circle cx="24" cy="24" r="17"/><circle cx="24" cy="24" r="20" stroke-dasharray="1 4.24"/><path d="M10 10L24 18 38 10 30 24 38 38 24 30 10 38 18 24Z" fill="#e6c386" opacity=".48"/><path d="M24 1L29 19 47 24 29 29 24 47 19 29 1 24 19 19Z" fill="#152231"/><path d="M24 1V24L19 19ZM47 24H24L29 19ZM24 47V24L29 29ZM1 24H24L19 29Z" fill="#f5daa0"/></svg><div><h1>列国志</h1><small>ATLAS OF NATIONS</small></div></div>
+  <div class="controls">
+    <div class="round"><i id="status" class="live"></i>第 <b id="round">1</b> 回合</div>
+    <button id="play" class="square" title="暂停（空格）"></button>
+    <button id="next" class="square" title="单步推进（→）" data-icon="step"></button>
+    <div class="speeds" aria-label="模拟速度"><button class="active">1×</button><button>2×</button><button>4×</button><button>8×</button></div>
+    <button id="restart" class="square flat" title="随机重开" data-icon="redo"></button>
+  </div>
+  <div class="headActions">
+    <button class="flat" id="help" title="玩法与规则" data-icon="help"></button>
+    <button id="setup" title="世界设定" data-icon="tune"><span>世界设定</span></button>
+    <button id="batch" title="多局模拟" class="primary" data-icon="chart"><span>多局模拟</span></button>
+  </div>
+</header>
+<main>
+  <div id="map">
+    <canvas id="world" aria-label="世界地图，点击国家查看详情，滚轮缩放，拖动平移"></canvas>
+    <div id="metrics" class="glass">
+      <div class="metric"><i data-icon="flag" class="gold"></i><span>存续</span><b id="alive"></b><small id="total"></small></div>
+      <div class="metric"><i data-icon="ally" class="ally"></i><span>同盟</span><b id="allies"></b></div>
+      <div class="metric"><i data-icon="war" class="enemy"></i><span>交战</span><b id="wars"></b></div>
+    </div>
+    <svg id="compass" width="74" height="86" viewBox="-40 -50 80 91" fill="none" stroke="#e2d1a8"><text y="-36" font-family="Georgia" fill="#f0d7a6" text-anchor="middle" stroke="none" font-size="12">N</text><circle r="24" stroke-opacity=".56"/><circle r="27" stroke-dasharray="1 4.3"/><path d="M-18 -18L0 -6 18 -18 6 0 18 18 0 6 -18 18 -6 0Z" opacity=".55"/><path d="M0 -33L6 -6 33 0 6 6 0 33 -6 6 -33 0 -6 -6Z" fill="#152634"/><path d="M0 -33V0L-6 -6ZM33 0H0L6 -6ZM0 33V0L6 6ZM-33 0H0L-6 6Z" fill="#efd6a9"/><circle r="3" fill="#142b38"/></svg>
+    <div id="legend" class="glass">
+      <span class="key"><i class="sample ally"></i>同盟</span>
+      <span class="key"><i class="sample friend"></i>互市友好</span>
+      <span class="key" title="中立时不连线"><i class="sample neutral"></i>中立</span>
+      <span class="key"><i class="sample enemy"></i>交战</span>
+      <button class="flat" id="links" title="隐藏关系线" data-icon="eye" aria-pressed="true"></button>
+    </div>
+    <div id="hint">点击国家查看外交关系</div>
+    <div class="zoom glass"><button id="plus" class="flat square" data-icon="plus" title="放大"></button><button id="home" class="flat square" data-icon="fit" title="地图复位"></button><button id="minus" class="flat square" data-icon="minus" title="缩小"></button></div>
+    <div id="tip" class="glass"></div>
+  </div>
+  <aside>
+    <div id="ending" role="status" hidden><b>游戏结束</b><small id="reason"></small></div>
+    <section id="leaders">
+      <div class="sectionHead"><h2 class="row"><i class="gold" data-icon="crown"></i>国力排行</h2><button class="flat" id="all">全部国家 ›</button></div>
+      <div class="listLabels"><span>#</span><span>国家</span><span>策略</span><span style="text-align:right">生命值</span></div>
+      <div id="top"></div>
+    </section>
+    <section id="details" hidden></section>
+    <section id="journal">
+      <div class="sectionHead"><h2 class="row"><i class="gold" data-icon="book"></i><span id="feedTitle">外交纪事</span></h2><select aria-label="筛选事件" id="eventFilter"><option value="">全部事件</option><option value="1">互市友好</option><option value="2">同盟</option><option value="3">交战</option><option value="4">吞并</option></select></div>
+      <div id="feed" class="scroll"></div>
+    </section>
+  </aside>
+</main>
+<dialog id="settings">
+  <div class="sectionHead"><h2>世界设定</h2><button class="flat" data-close data-icon="close" title="关闭"></button></div>
+  <div class="line"><label for="size">国家总数 <small>2 – 100</small></label><input id="size" type="number" min="2" max="100"></div>
+  <div id="mix"></div>
+  <div class="line"><small>各国策略 · 数量与占比</small><div class="row"><button class="flat" id="even">平均分配</button><button class="flat gold" id="balance">按比例配平</button></div></div>
+  <div id="counts"></div>
+  <div class="footer"><span id="sum"></span><button class="primary" id="apply">应用并随机重开</button></div>
+</dialog>
+<dialog id="countries">
+  <div class="sectionHead"><h2>全部国家</h2><button class="flat" data-close data-icon="close" title="关闭"></button></div>
+  <p>按生命值、领地数排序。点击国家可查看外交记录或调整策略。</p>
+  <div id="roster" class="scroll"></div>
+</dialog>
+<dialog id="experiment">
+  <div class="sectionHead"><h2>多局模拟</h2><button class="flat" data-close data-icon="close" title="关闭"></button></div>
+  <p id="configNote"></p>
+  <div class="row wrap">
+    <label>模拟局数<input type="number" min="1" max="1000" id="runs" value="100"></label>
+    <label>每局回合<input type="number" min="1" max="10000" id="turns" value="1000"></label>
+    <button id="run" class="primary" data-icon="play">开始模拟</button>
+  </div>
+  <div id="results" aria-live="polite"></div>
+  <p>生存率为期末仍存续的国家占比。平均存活回合计入被吞并当回合，提前结束时存续者按设定的回合上限计。生命波动和濒危频率只统计实际模拟的回合。生命波动为各国在存活期间回合末生命值的标准差，再按策略取平均。濒危频率为生命值 ≤ 20 的国家回合占该策略总存活国家回合的比例。</p>
+  <p>前两项越高，代表活得越久。后两项越低，代表状态越稳，需结合生存率判断短期出局的影响。</p>
+</dialog>
+<dialog id="rules">
+  <div class="sectionHead"><h2>观测指南</h2><button class="flat" data-close data-icon="close" title="关闭"></button></div>
+  <h3>观察列国</h3>
+  <p>每国初始生命 80，上限 100。点击领土或国名可查看该国与所有存续国的关系、调整策略。点击海面或按 Esc 返回全局。拖动地图平移，滚轮缩放。空格暂停或继续，方向键 → 单步。国名旁是生命值，下方显示策略和当前关系。多种关系并存时依次优先显示交战、同盟、友好，无关系时显示中立。</p>
+  <h3>外交与记忆</h3>
+  <p>首回合约四分之一、之后每回合约十三分之一的存续国发起接触。发起方随机选择一个陆地邻国，无邻国则跳过。各国同时表态，逐对结算。以牙还牙只记对方上一次对自己的行为，即使关系过期也保留记忆。</p>
+  <p>只有共用陆地边界的邻国能互市或结盟，隔海或仅角点相接不算。首次互相示好时互市友好，各加 3 点。在友好或同盟有效期内再次互相示好，则结盟或续盟，各加 8 点。交战和吞并也仅限邻国。只要有一方敌对就交战，单方发难时发难方损失 6 点，对方损失 10 点，双方敌对时各损失 8 点。</p>
+  <p>新接触会替换原关系。同盟、友好、交战分别保持 12、7、4 回合，之后回到中立。连线表示最近的关系，生命变化只在接触时结算。全局中立不画线，选中后以灰色表示中立国。</p>
+  <h3>吞并与共存</h3>
+  <p>交战后较弱一方生命 ≤ 20 时有 45% 概率被吞并，归零必被吞并。平手随机决定强弱。胜方接收全部领地并恢复 10 点。吞并后立即按新边界更新邻国。</p>
+  <p>仅剩一国，或存续国再无可能发起交战时，游戏自动结束。有邻国的国家采取敌对或随机策略，或以牙还牙仍记得某个邻国的敌意，都可能再起战事。结束后仍可查看各国，调整策略使战事重新成为可能后可按继续。</p>
+  <h3>随机实验</h3>
+  <p>重开与多局模拟沿用所有国家当前设定的策略数量，包含已被吞并者。新局重新分配位置和策略。模拟采用同一规则，每局独立，不改变当前世界。刷新页面会清空本次进度。</p>
+</dialog>
+<script id="engine">
+"use strict";
+const strategies=['始终友善','始终敌对','以牙还牙','纯随机','偏善随机','偏恶随机'];
+const initialCounts=[8,8,8,10,8,8];
+const descriptions=['每次都示好','每次都发起交战','初次示好，此后模仿对方上次行动','示好与敌对各 50%','75% 示好，25% 敌对','25% 示好，75% 敌对'];
+const names='霜原 云泽 临川 赤岩 碧海 苍岚 星野 白沙 长宁 南越 松庭 安澜 月港 金陵 漠北 青丘 风陵 寒川 景明 落霞 岚山 朔方 千岛 青藤 锦城 永昼 沧溟 瑞安 玄州 鹤鸣 烟罗 望舒 河西 北辰 凌霄 夜阑 龙渊 扶桑 天枢 浮光 新月 流云 紫荆 银湾 远山 归墟 雪岭 平原 云梦 日照 新安 清源 广陵 洛水 玉衡 青崖 明镜 临海 苍梧 夏阳 楚泽 山南 望海 鹤川 烟雨 玄霜 昭阳 凌云 白露 东篱 南山 长风 西岭 竹海 澜沧 昆仑 安远 玉京 星罗 泉城 净土 翠微 绿洲 平湖 太华 双河 赤水 凌波 锦绣 琅琊 海宁 天河 长安 松雪 蓬莱 维扬 桃源 安平 宁川 琼州'.split(' ');
+const relNames=['中立','友好','同盟','交战','吞并','变更'];
+const relColors=['#a6b6c6','#62edba','#78c8ff','#ff7974','#efc379','#bc9afc'];
+const actions=['','示好','','敌对'];
+const durations=[0,7,12,4];
+const sum=xs=>xs.reduce((a,b)=>a+b,0);
+const clamp=(n,a,b)=>Math.max(a,Math.min(n,b));
+function randomGenerator(seed){
+  return ()=>{
+    seed=(seed+0x6D2B79F5)|0;
+    let x=Math.imul(seed^(seed>>>15),1|seed);
+    x^=x+Math.imul(x^(x>>>7),61|x);
+    return ((x^(x>>>14))>>>0)/4294967296;
+  };
+}
+function distribute(n,weights){
+  if(!sum(weights))weights=weights.map(()=>1);
+  const total=sum(weights), exact=weights.map(w=>n*w/total), counts=exact.map(Math.floor);
+  const order=counts.map((v,i)=>i).sort((a,b)=>(exact[b]-counts[b])-(exact[a]-counts[a]));
+  for(let i=0,left=n-sum(counts);i<left;i++) counts[order[i]]++;
+  return counts;
+}
+function shuffle(xs,rng){
+  for(let i=xs.length-1;i>0;i--){
+    const j=Math.floor(rng()*(i+1));
+    [xs[i],xs[j]]=[xs[j],xs[i]];
+  }
+  return xs;
+}
+// Both the atlas and headless experiments sample the same land field.
+const W=1200,H=880;
+function landscape(seed){
+  const rand=randomGenerator(seed^0xc4f7a), lut=Float32Array.from({length:65536},()=>rand()*2-1);
+  function noise(x,y){
+    let i=Math.floor(x),j=Math.floor(y),a=x-i,b=y-j;
+    a*=a*(3-2*a); b*=b*(3-2*b);
+    let p=(i+256*j)&65535;
+    return (lut[p]*(1-a)+lut[(p+1)&65535]*a)*(1-b)+(lut[(p+256)&65535]*(1-a)+lut[(p+257)&65535]*a)*b;
+  }
+  // Overlapping basins leave a central strait, peninsulas and offshore islands.
+  const lobes=[
+    [192,267,120,133],[365,229,189,121],[490,322,131,132],
+    [308,385,209,144],[175,504,111,99],[432,511,148,116],
+    [345,673,161,100],[168,704,77,57],[533,729,74,66],
+    [764,202,123,109],[930,241,175,139],[806,364,161,144],
+    [1040,424,97,145],[892,509,202,116],[755,631,126,152],
+    [960,693,134,92],[594,565,58,60],[603,160,44,55]
+  ].map(([x,y,w,h])=>[x+rand()*30-15,y+rand()*30-15,1/(w*w),1/(h*h),Math.min(w,h)/2]);
+  function height(x,y){
+    let d=-1000;
+    for(let i=0;i<lobes.length;i++){
+      const e=lobes[i],u=x-e[0],v=y-e[1];
+      d=Math.max(d,(1-u*u*e[2]-v*v*e[3])*e[4]);
+    }
+    d+=noise(x/105,y/105)*49+noise(x/44,y/44)*29+noise(x/17,y/17)*16+noise(x/7,y/7)*8+noise(x/3,y/3)*4+noise(x,y)*1.9;
+    return Math.min(d,x-30,W-30-x,y-44,H-46-y);
+  }
+  return {noise,height};
+}
+function sites(n,land,rng){
+  const pts=[];
+  for(let i=0;i<n;i++){
+    let best=-Infinity,point;
+    for(let j=0;j<27;j++){
+      let x,y,h;
+      do{x=60+rng()*(W-120);y=108+rng()*(H-200);h=land.height(x,y)}while(h<14);
+      let dist=Infinity;
+      for(const c of pts)dist=Math.min(dist,(c.x-x)**2+(c.y-y)**2);
+      let score=pts.length?Math.sqrt(dist)+Math.min(45,h)*.38:h;
+      if(score>best){best=score;point={x,y}}
+    }
+    pts.push(point);
+  }
+  return shuffle(pts,rng);
+}
+// Store a province index per land pixel. Conquests only reassign owners,
+// so coastlines and the shape of every uninvolved province stay fixed.
+function provinceGrid(s){
+  const scale=1.5,w=W*scale,h=H*scale,N=w*h;
+  const data=s.live?new Uint8ClampedArray(N*4):null;
+  const pixels=new Int16Array(N).fill(-1),shade=s.live?new Int8Array(N):null;
+  function shared(id,other){
+    if(other<0||id===other)return;
+    const a=s.nations[id],b=s.nations[other];
+    a.neighbors.add(b);b.neighbors.add(a);
+  }
+  const {height,noise}=s.land,rand=randomGenerator(s.seed+1);
+  const ridge=(x,y)=>Math.abs(noise(x/53,y/53)+.47*noise(x/24,y/24)+.22*noise(x/10,y/10)+.105*noise(x/4,y/4)+.045*noise(x/1.9,y/1.9));
+  const last=new Float32Array(w);
+  for(let j=0;j<h;j++){
+    const y=j/scale;
+    let left=0;
+    for(let i=0;i<w;i++){
+      const x=i/scale,p=j*w+i,d=height(x,y),grain=(rand()-.5)*9;
+      if(s.live)data[p*4+3]=255;
+      else if(d<0)continue;
+      if(d<0){
+        const shelf=Math.exp(d/23),contour=Math.abs(d+9)<.68||Math.abs(d+22)<.7||Math.abs(d+40)<.72;
+        const light=grain*.45+noise(x/146,y/146)*4+(contour?9:0);
+        data[4*p]=11+shelf*19+light;data[4*p+1]=33+shelf*38+light;data[4*p+2]=51+shelf*41+light;
+        continue;
+      }
+      const xx=x+noise(x/47,y/47+63)*15+noise(x/15,y/15)*6+noise(x/4,y/4)*2.8+grain*.22;
+      const yy=y+noise(x/56+38,y/56)*15+noise(x/13+52,y/13)*6+noise(x/5+22,y/5)*3+grain*.2;
+      let min=Infinity,id=0;
+      for(let k=0;k<s.n;k++){
+        const c=s.nations[k],dist=(xx-c.x)**2+(yy-c.y)**2;
+        if(dist<min){min=dist;id=k}
+      }
+      pixels[p]=id;
+      // Land never reaches the outer grid edge. Only horizontal/vertical borders count.
+      shared(id,pixels[p-1]);shared(id,pixels[p-w]);
+      if(!s.live)continue;
+      const z=ridge(x,y);
+      const slope=clamp((last[i]+left-2*z)*310,-36,39);
+      const relief=clamp((noise(x/122+23,y/122)+.6)*1.1,.22,1);
+      shade[p]=clamp(grain+slope*relief+noise(x/85,y/85)*9+noise(x/14,y/14)*4+Math.min(d,20)*.52-8,-55,62);
+      last[i]=left=z;
+    }
+  }
+  function hit(x,y){
+    if(x<0||x>=W||y<0||y>=H)return -1;
+    return s.owners[pixels[Math.floor(y*scale)*w+Math.floor(x*scale)]]??-1;
+  }
+  return {pixels,shade,data,w,h,N,hit};
+}
+function createWorld(counts,seed,live=false){
+  const rng=randomGenerator(seed),n=sum(counts),land=landscape(seed);
+  const policies=shuffle(counts.flatMap((k,i)=>Array(k).fill(i)),rng);
+  const labels=shuffle(names.slice(),rng);
+  const nations=sites(n,land,rng).map((p,i)=>({...p,id:i,name:labels[i],strategy:policies[i],hp:80,
+    neighbors:new Set(),turns:0,mean:0,m2:0,danger:0,areas:1,dead:0,by:-1,history:[80],events:[]}));
+  const s={seed,rng,n,land,live,nations,alive:nations.slice(),turn:0,owners:nations.map(c=>c.id),
+    memory:new Uint8Array(n*n),relations:new Map(),events:[],revision:0,ended:false};
+  const grid=provinceGrid(s);
+  if(live)s.grid=grid;
+  return s;
+}
+function policyCounts(s){const counts=strategies.map(()=>0);for(const c of s.nations)counts[c.strategy]++;return counts}
+function act(strategy,previous,rng){
+  switch(strategy){
+    case 0:return 1;
+    case 1:return 3;
+    case 2:return previous||1;
+    default:return rng() < [0.5,0.75,0.25][strategy-3]?1:3;
+  }
+}
+// Every surviving pair can meet, including across water. Without a first
+// possible hostile act, peaceful encounters cannot create hostile memories.
+function canFight(s){
+  if(s.alive.length<2)return false;
+  for(const a of s.alive){
+    if(!a.neighbors.size||a.strategy===0)continue;
+    if(a.strategy!==2)return true;
+    for(const b of a.neighbors)if(s.memory[b.id*s.n+a.id]===3)return true;
+  }
+  return false;
+}
+function checkEnd(s){
+  s.ended=!canFight(s);
+  if(s.ended)for(const [key,r] of s.relations)if(r.kind===3)s.relations.delete(key);
+}
+function mergeBorders(winner,loser){
+  winner.neighbors.delete(loser);
+  for(const other of loser.neighbors){
+    other.neighbors.delete(loser);
+    if(other===winner)continue;
+    other.neighbors.add(winner);
+    winner.neighbors.add(other);
+  }
+  loser.neighbors.clear();
+}
+function record(s,kind,a,b,detail){
+  const event={turn:s.turn,kind,a:a.id,b:b?.id,detail};
+  for(const list of [s.events,a.events,b?.events])if(list){
+    list.unshift(event);
+    if(list.length>(list===s.events?400:80))list.pop();
+  }
+}
+function encounter(s,a,b){
+  if(!a.neighbors.has(b))return;
+  const ab=a.id*s.n+b.id,ba=b.id*s.n+a.id;
+  const x=act(a.strategy,s.memory[ba],s.rng),y=act(b.strategy,s.memory[ab],s.rng);
+  const war=x===3||y===3;
+  const key=Math.min(ab,ba),previous=s.relations.get(key);
+  const kind=war?3:previous&&previous.kind!==3?2:1;
+  s.memory[ab]=x;s.memory[ba]=y;
+  const oldA=a.hp,oldB=b.hp;
+  if(kind===3){
+    a.hp=Math.max(0,a.hp-(x===y?8:x===3?6:10));
+    b.hp=Math.max(0,b.hp-(x===y?8:y===3?6:10));
+  }else{
+    const gain=kind===2?8:3;
+    a.hp=Math.min(100,a.hp+gain);b.hp=Math.min(100,b.hp+gain);
+  }
+  s.relations.set(key,{a,b,kind,until:s.turn+durations[kind]});
+  if(s.live)record(s,kind,a,b,[a.hp-oldA,b.hp-oldB]);
+  if(kind!==3||Math.min(a.hp,b.hp)>20)return;
+  const [winner,loser]=a.hp>b.hp||(a.hp===b.hp&&s.rng()<.5)?[a,b]:[b,a];
+  if(loser.hp>0&&s.rng()>=.45)return;
+  loser.dead=s.turn;loser.by=winner.id;loser.hp=0;
+  s.alive.splice(s.alive.indexOf(loser),1);
+  winner.areas+=loser.areas;loser.areas=0;
+  winner.hp=Math.min(100,winner.hp+10);
+  for(let i=0;i<s.n;i++)if(s.owners[i]===loser.id)s.owners[i]=winner.id;
+  mergeBorders(winner,loser);
+  s.revision++;
+  for(const [key,r] of s.relations)if(r.a===loser||r.b===loser)s.relations.delete(key);
+  if(s.live)record(s,4,winner,loser);
+}
+function advance(s){
+  if(s.ended)return;
+  s.turn++;
+  for(const [key,r] of s.relations)if(r.until<=s.turn)s.relations.delete(key);
+  const count=Math.max(1,Math.round(s.alive.length/(s.turn===1?4:13)));
+  for(let i=0;i<count&&s.alive.length>1;i++){
+    const a=s.alive[Math.floor(s.rng()*s.alive.length)];
+    if(!a.neighbors.size)continue;
+    let k=Math.floor(s.rng()*a.neighbors.size);
+    for(const b of a.neighbors){
+      if(k--===0){encounter(s,a,b);break}
+    }
+  }
+  for(const c of s.nations){
+    if(c.dead&&c.dead!==s.turn)continue;
+    c.turns++;
+    const delta=c.hp-c.mean;
+    c.mean+=delta/c.turns;c.m2+=delta*(c.hp-c.mean);
+    if(c.hp<=20)c.danger++;
+    if(s.live){c.history.push(c.hp);if(c.history.length>60)c.history.shift()}
+  }
+  checkEnd(s);
+}
+function newStats(){return strategies.map((name,i)=>({name,i,n:0,survivors:0,turns:0,observed:0,sd:0,danger:0}))}
+function accumulate(stats,s,horizon=s.turn){
+  for(const c of s.nations){
+    const row=stats[c.strategy];
+    row.n++;row.survivors+=Number(!c.dead);row.turns+=c.dead||horizon;row.observed+=c.turns;
+    row.sd+=Math.sqrt(c.m2/c.turns);row.danger+=c.danger;
+  }
+}
+function trial(counts,turns,seed){
+  const world=createWorld(counts,seed);
+  while(!world.ended&&world.turn<turns)advance(world);
+  const stats=newStats();
+  accumulate(stats,world,turns);
+  return stats;
+}
+function mergeStats(stats,partial){
+  for(const r of partial){
+    for(const key of ['n','survivors','turns','observed','sd','danger'])stats[r.i][key]+=r[key];
+  }
+}
+function metrics(stats){
+  return stats.filter(d=>d.n).map(d=>({...d,rate:100*d.survivors/d.n,life:d.turns/d.n,
+    volatility:d.sd/d.n,risk:100*d.danger/d.observed})).sort((a,b)=>b.rate-a.rate||b.life-a.life||a.volatility-b.volatility);
+}
+</script>
+<script id="atlas">
+"use strict";
+const $=id=>document.getElementById(id);
+const canvas=$('world'),ctx=canvas.getContext('2d');
+const palette=['#558c88','#af775e','#7473a1','#a08858','#527c9c','#9e6574','#7d965e','#4a969e','#917559','#718ba8','#739484','#986f94','#be925d','#7e8199','#6381a0','#a45e53','#6b9271','#658297','#999361','#726395'];
+const rgb=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));
+const paletteRGB=palette.map(rgb);
+function assignColors(s){
+  const order=shuffle(palette.map((_,i)=>i),randomGenerator(s.seed+3));
+  for(const c of s.nations){
+    const neighbors=[...c.neighbors].filter(b=>b.color!==undefined);
+    let best=-1;
+    for(const i of order){
+      let score=1e6;
+      neighbors.forEach((b,k)=>{
+        const distance=paletteRGB[i].reduce((v,n,j)=>v+(n-paletteRGB[b.color][j])**2,0);
+        score=Math.min(score,distance*(1+k*.65));
+      });
+      if(score>best){c.color=i;best=score}
+    }
+    order.push(order.shift());
+  }
+}
+function makeAtlas(s){
+  assignColors(s);
+  const {pixels,shade,data,w,h,N,hit}=s.grid;
+  const base=document.createElement('canvas');base.width=w;base.height=h;
+  const pen=base.getContext('2d'),image=new ImageData(data,w,h);
+  const edges=new Map();
+  function edge(p,q,x,y,dx,dy){
+    let a=pixels[p],b=pixels[q];
+    if(a===b)return;
+    if(a<b)[a,b]=[b,a];
+    const key=a*101+b;
+    if(!edges.has(key))edges.set(key,{a,b,path:new Path2D()});
+    const path=edges.get(key).path;path.moveTo(x,y);path.lineTo(x+dx,y+dy);
+  }
+  for(let j=1;j<h;j++)for(let i=1;i<w;i++){
+    const p=j*w+i;
+    edge(p,p-1,i,j,0,1);edge(p,p-w,i,j,1,0);
+  }
+  function paint(selected){
+    for(let p=0;p<N;p++){
+      if(pixels[p]<0)continue;
+      const id=s.owners[pixels[p]],color=paletteRGB[s.nations[id].color],light=shade[p]+(id===selected?23:0);
+      for(let ch=0;ch<3;ch++)data[4*p+ch]=color[ch]+light;
+    }
+    pen.putImageData(image,0,0);
+    pen.lineCap='round';
+    for(const {a,b,path} of edges.values()){
+      if(s.owners[a]===s.owners[b])continue;
+      const coast=b<0,chosen=s.owners[a]===selected||s.owners[b]===selected;
+      pen.strokeStyle=coast?'#061925af':'#12202ba8';pen.lineWidth=coast?5:3.7;pen.stroke(path);
+      pen.strokeStyle=chosen?'#ffe7a7':coast?'#dedec9cc':'#efe7caaa';pen.lineWidth=chosen?3.5:coast?1.6:1.1;pen.stroke(path);
+    }
+  }
+  return {base,paint,hit};
+}
+let state,atlas,selected=-1,hover=-1,showLinks=true,zoom=1,panX=0,panY=0,vw=0,vh=0,dpr=1;
+function view(){
+  // The lowest capital may be at y=788. Reserve room for its label above the legend.
+  const safeHeight=(vh-2*(window.innerWidth<=900?84:106))/(2*788/H-1);
+  const width=Math.min(vw,vh*1.88),height=Math.min(vh,Math.max(200,safeHeight),Math.max(vw*.88,Math.min(420,vh)));
+  return {sx:width/W*zoom,sy:height/H*zoom,x:(vw-width*zoom)/2+panX,y:(vh-height*zoom)/2+panY};
+}
+function resize(){
+  vw=canvas.clientWidth;vh=canvas.clientHeight;dpr=Math.min(2,window.devicePixelRatio||1);
+  canvas.width=Math.round(vw*dpr);canvas.height=Math.round(vh*dpr);
+  constrain();
+}
+function constrain(){
+  const v=view(),dx=Math.max(0,(W*v.sx-vw)/2),dy=Math.max(0,(H*v.sy-vh)/2);
+  panX=clamp(panX,-dx,dx);panY=clamp(panY,-dy,dy);
+}
+function setZoom(z,x=vw/2,y=vh/2){
+  z=clamp(z,1,4);
+  panX=(panX+vw/2-x)*z/zoom+x-vw/2;
+  panY=(panY+vh/2-y)*z/zoom+y-vh/2;
+  zoom=z;constrain();hideTip();
+}
+function relation(a,b){
+  return state.relations.get(Math.min(a,b)*state.n+Math.max(a,b));
+}
+function drawLink(ax,ay,bx,by,kind,time){
+  const dx=bx-ax,dy=by-ay,mx=(ax+bx)/2-clamp(dy*.22,-46,46),my=(ay+by)/2+clamp(dx*.22,-46,46);
+  ctx.beginPath();ctx.moveTo(ax,ay);ctx.quadraticCurveTo(mx,my,bx,by);
+  ctx.strokeStyle='#08132198';ctx.lineWidth=4.2;ctx.stroke();
+  ctx.strokeStyle=relColors[kind];ctx.lineWidth=kind===1?1.8:2.2;
+  if(kind===1)ctx.setLineDash([5,5]);
+  ctx.lineDashOffset=-time/85;ctx.stroke();ctx.setLineDash([]);
+  const t=.5+.41*Math.sin(time/1450+ax),u=1-t;
+  ctx.fillStyle='#f8ffff';ctx.beginPath();ctx.arc(u*u*ax+2*u*t*mx+t*t*bx,u*u*ay+2*u*t*my+t*t*by,1.8,0,Math.PI*2);ctx.fill();
+  if(kind===1)return;
+  ctx.save();ctx.translate((ax+bx+2*mx)/4,(ay+by+2*my)/4);
+  ctx.fillStyle=kind===2?'#214870':'#732f39';
+  ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(0,0,8,0,Math.PI*2);ctx.fill();ctx.stroke();
+  ctx.lineWidth=1.5;ctx.strokeStyle=kind===2?'#cbeaff':'#ffe1d8';ctx.beginPath();
+  if(kind===2){ctx.arc(-2,0,3,0,Math.PI*2);ctx.moveTo(5,0);ctx.arc(2,0,3,0,Math.PI*2)}
+  else{ctx.moveTo(-3.5,-3.5);ctx.lineTo(3.5,3.5);ctx.moveTo(-3.5,3.5);ctx.lineTo(3.5,-3.5)}
+  ctx.stroke();ctx.restore();
+}
+let annexations=[];
+const effectDuration=2400;
+function drawAnnexations(time,X,Y){
+  annexations=annexations.filter(e=>time-e.start<effectDuration);
+  ctx.save();
+  ctx.font='bold 14px "PingFang SC",sans-serif';
+  ctx.textBaseline='middle';
+  const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const placed=[];
+  for(const {winner,loser,start} of annexations){
+    const t=(time-start)/effectDuration,px=X(loser),py=Y(loser);
+    ctx.globalAlpha=Math.min(1,(1-t)*4);
+    ctx.strokeStyle='#ffe3a0';ctx.lineWidth=2;
+    ctx.beginPath();ctx.arc(px,py,reduced?15:8+32*Math.min(1,t*2),0,2*Math.PI);ctx.stroke();
+    const label=loser.name+' 被 '+winner.name+' 吞并';
+    const w=ctx.measureText(label).width+24;
+    const x=clamp(px,w/2+4,vw-w/2-4);
+    let y=clamp(py-32-(reduced?0:22*t),20,vh-20);
+    while(placed.some(p=>Math.abs(p.x-x)<w+4&&Math.abs(p.y-y)<32)&&y+32<vh-14)y+=32;
+    placed.push({x,y});
+    ctx.fillStyle='#261c19';ctx.lineWidth=1;
+    ctx.beginPath();ctx.roundRect(x-w/2,y-14,w,28,8);ctx.fill();ctx.stroke();
+    ctx.fillStyle='#ffe3a0';ctx.fillText(label,x,y);
+  }
+  ctx.restore();
+}
+function labelSize(){return clamp(Math.min(vw/74,vh/51)*Math.sqrt(zoom)*Math.sqrt(60/state.n),10,16)}
+function draw(time){
+  const {sx,sy,x,y}=view();
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#0b2133';ctx.fillRect(0,0,vw,vh);
+  ctx.drawImage(atlas.base,x,y,W*sx,H*sy);
+  ctx.beginPath();
+  for(let j=0;j<H;j+=110){ctx.moveTo(0,y+j*sy);ctx.lineTo(vw,y+j*sy)}
+  for(let i=0;i<W;i+=120){ctx.moveTo(x+i*sx,0);ctx.lineTo(x+i*sx,vh)}
+  ctx.strokeStyle='#a1cbea17';ctx.lineWidth=.8;ctx.stroke();
+  const focus=selected>=0&&!state.nations[selected].dead;
+  const X=c=>x+c.x*sx,Y=c=>y+c.y*sy;
+  ctx.lineCap='round';ctx.lineJoin='round';
+  if(showLinks)for(const {a,b,kind} of state.relations.values()){
+    if(focus&&a.id!==selected&&b.id!==selected)continue;
+    drawLink(X(a),Y(a),X(b),Y(b),kind,time);
+  }
+  const fs=labelSize();
+  ctx.textAlign='center';ctx.textBaseline='top';
+  const status=new Uint8Array(state.n);
+  for(const {a,b,kind} of state.relations.values()){
+    status[a.id]=Math.max(status[a.id],kind);
+    status[b.id]=Math.max(status[b.id],kind);
+  }
+  for(const c of state.alive){
+    const px=X(c),py=Y(c);
+    if(px<-50||py<-55||px>vw+50||py>vh+25)continue;
+    const self=c.id===selected,active=self||c.id===hover;
+    const r=focus&&!self?relation(selected,c.id)?.kind||0:-1;
+    const color=active?'#ffe19e':r>=0?relColors[r]:'#fff3d8';
+    if(active||r>0||c.hp<=20){
+      ctx.beginPath();ctx.arc(px,py,active?9:7,0,Math.PI*2);ctx.lineWidth=1.7;
+      ctx.strokeStyle=c.hp<=20?'#ff6556':color;ctx.stroke();
+    }
+    ctx.fillStyle=color;ctx.strokeStyle='#111c2a';ctx.lineWidth=1.6;
+    ctx.beginPath();ctx.arc(px,py,active?5:3.6,0,Math.PI*2);ctx.fill();ctx.stroke();
+    const size=active?fs+2:fs;
+    const bw=Math.round(size*4.3),bx=Math.round(px-bw/2),by=Math.round(py+8);
+    ctx.fillStyle='#081423ed';ctx.fillRect(bx-1,by-1,bw+2,5);
+    ctx.fillStyle=c.hp<=20?'#ff726b':c.hp<55?'#f4ca76':'#73e4b1';
+    ctx.fillRect(bx,by,Math.max(1,Math.round(bw*c.hp/100)),3);
+    ctx.font='600 '+size+'px "PingFang SC","Microsoft YaHei",sans-serif';
+    ctx.fillStyle=active?'#ffedbd':r===0?'#c3cbd6':'#fffcf2';ctx.strokeStyle='#0a1323aa';ctx.lineWidth=3.3;
+    const name=c.name+' '+c.hp;
+    ctx.strokeText(name,px,py+14);ctx.fillText(name,px,py+14);
+    const kind=status[c.id],detailSize=Math.max(10,size-2);
+    ctx.font='600 '+detailSize+'px "PingFang SC","Microsoft YaHei",sans-serif';
+    const strategy=strategies[c.strategy],lineY=py+size+16;
+    const left=px-detailSize-2,right=px+ctx.measureText(strategy).width/2+2;
+    ctx.strokeStyle='#071321e6';
+    ctx.strokeText(strategy,left,lineY);ctx.fillText(strategy,left,lineY);
+    ctx.fillStyle=kind?relColors[kind]:'#dce5ef';
+    ctx.strokeText(relNames[kind],right,lineY);ctx.fillText(relNames[kind],right,lineY);
+  }
+  if(annexations.length)drawAnnexations(time,X,Y);
+}
+let lastFrame=0,dirty=true;
+function animate(t){
+  if(dirty||!document.hidden&&(annexations.length||running&&showLinks)&&t-lastFrame>=48){
+    draw(t);dirty=false;lastFrame=t;
+  }
+  requestAnimationFrame(animate);
+}
+function locate(x,y){
+  const v=view(),mx=(x-v.x)/v.sx,my=(y-v.y)/v.sy;
+  const fs=labelSize();
+  // In overlapping labels the last country drawn is on top.
+  for(let i=state.alive.length-1;i>=0;i--){
+    const c=state.alive[i],dx=Math.abs(mx-c.x)*v.sx,dy=(my-c.y)*v.sy;
+    const size=fs+(c.id===selected||c.id===hover?2:0),detail=Math.max(10,size-2);
+    if(dy>=-6&&dy<=16+size+detail&&dx<=(dy<7?9:dy<16+size?size*2.2:detail*3+2))return c.id;
+  }
+  return atlas.hit(mx,my);
+}
+let pointerX,pointerY;
+function hideTip(){hover=-1;$('tip').style.display='none';dirty=true}
+function tooltip(x,y){
+  const id=locate(x,y);
+  if(id<0){hideTip();canvas.style.cursor='grab';return}
+  const c=state.nations[id],tip=$('tip');
+  pointerX=x;pointerY=y;hover=id;dirty=true;canvas.style.cursor='pointer';
+  tip.innerHTML='<b>'+c.name+'</b>　<small>'+strategies[c.strategy]+'</small><div class="line">生命 '+c.hp+'<small>领地 '+c.areas+'</small></div>'+
+    (selected>=0&&selected!==id&&!state.nations[selected].dead?'<div>与'+state.nations[selected].name+' · '+relNames[relation(id,selected)?.kind||0]+'</div>':'');
+  tip.style.display='block';tip.style.left=clamp(x+15,5,vw-tip.offsetWidth-5)+'px';tip.style.top=clamp(y+16,5,vh-tip.offsetHeight-5)+'px';
+}
+let drag;
+canvas.onpointerdown=e=>{
+  canvas.setPointerCapture(e.pointerId);
+  drag={x:e.offsetX,y:e.offsetY,panX,panY};hideTip();
+};
+canvas.onpointermove=e=>{
+  if(!drag){if(e.pointerType==='mouse')tooltip(e.offsetX,e.offsetY);return}
+  panX=drag.panX+e.offsetX-drag.x;panY=drag.panY+e.offsetY-drag.y;
+  constrain();dirty=true;canvas.style.cursor='grabbing';
+};
+canvas.onpointerup=e=>{
+  if(drag&&Math.hypot(e.offsetX-drag.x,e.offsetY-drag.y)<5){
+    const id=locate(e.offsetX,e.offsetY);selectCountry(id===selected?-1:id);
+  }
+  drag=null;canvas.style.cursor='grab';
+};
+canvas.onpointercancel=()=>{drag=null};
+canvas.onpointerleave=hideTip;
+canvas.addEventListener('wheel',e=>{e.preventDefault();setZoom(zoom*Math.exp(-e.deltaY*.002),e.offsetX,e.offsetY)},{passive:false});
+$('plus').onclick=()=>setZoom(zoom*1.35);
+$('minus').onclick=()=>setZoom(zoom/1.35);
+$('home').onclick=()=>setZoom(1);
+$('links').onclick=()=>{
+  showLinks=!showLinks;dirty=true;
+  $('links').innerHTML=icon(showLinks?'eye':'hidden');
+  $('links').title=showLinks?'隐藏关系线':'显示关系线';
+  $('links').setAttribute('aria-pressed',showLinks);
+};
+</script>
+<script id="interface">
+"use strict";
+const paths={
+  step:'M5 5l11 7-11 7zM19 5v14',play:'M6 4l13 8-13 8z',pause:'M7 5h2v14H7zM15 5h2v14h-2z',
+  redo:'M3 4v6h6M3.5 10a9 9 0 1 1 1.3 7',
+  tune:'M3 6h5m4 0h9M3 18h10m4 0h4M3 12h1m4 0h13M8 4h4v4H8zM4 10h4v4H4zM13 16h4v4h-4z',
+  chart:'M4 20V10h3v10zm7 0V4h3v16zm7 0v-7h3v7z',
+  flag:'M5 22V3c5-4 9 4 15 0v11c-6 4-10-4-15 0',
+  ally:'M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2',
+  war:'M3 3l4 1 13 16M21 3l-4 1L4 20M3 14l7 7M14 21l7-7M3 3l1 4 4 4M21 3l-1 4-4 4',
+  eye:'M2 12Q12-4 22 12 12 28 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+  hidden:'M3 3l18 18M5 8l-3 4q6 9 14 6M9 5q7-2 13 7l-3 4',
+  plus:'M5 12h14M12 5v14',minus:'M5 12h14',fit:'M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5',
+  crown:'M3 6l5 5 4-7 4 7 5-5-2 12H5zM6 21h12',
+  book:'M3 4q5-2 9 1 4-3 9-1v15q-5-2-9 1-4-3-9-1ZM12 5v15',
+  help:'M22 12A10 10 0 1 1 2 12a10 10 0 1 1 20 0M9 9a3 3 0 1 1 5 2l-2 2v1m0 3v.2',
+  close:'M5 5l14 14M5 19L19 5',
+  friend:'M12 20L3 11C-1 4 8 0 12 7 16 0 25 4 21 11Z',
+  arrow:'M4 12h16M14 6l6 6-6 6'
+};
+function icon(key,size=18){
+  return '<svg aria-hidden="true" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="'+(['play','pause','step'].includes(key)?'currentColor':'none')+'" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[key]+'"/></svg>';
+}
+document.querySelectorAll('[data-icon]').forEach(el=>el.insertAdjacentHTML('afterbegin',icon(el.dataset.icon)));
+function shield(c,size=21){
+  const motifs=['M6 6h12v4H6z','M10 3h4v16l-2 1-2-1z','M6 12l6-6 6 6-6 5z','M5 6l13 9-2 3L5 10z','M6 14l6-7 6 7-2 2-4-4-4 4z','M6 8h12v3H6zM10 4h4v14h-4z'];
+  return '<svg width="'+size+'" height="'+(size+2)+'" viewBox="0 0 24 24"><path d="M3 3Q12 5 21 3V12Q20 18 12 22 4 18 3 12Z" fill="'+palette[c.color]+'" stroke="#ffefcd99"/><path d="'+motifs[c.id%motifs.length]+'" fill="#fff2cfcc"/></svg>';
+}
+function bar(c){
+  const color=c.hp<=20?'var(--red)':c.hp<55?'var(--gold)':'var(--mint)';
+  return '<div class="health"><span class="track"><i style="background:'+color+';width:'+c.hp+'%"></i></span><strong style="color:'+color+'">'+c.hp+'</strong></div>';
+}
+function countryRow(c,i){
+  return '<button class="country" data-id="'+c.id+'"><span class="place">'+(i+1)+'</span><span class="row">'+shield(c)+c.name+'</span><small>'+strategies[c.strategy]+'</small>'+(c.dead?'<small style="text-align:right">已被吞并</small>':bar(c))+'</button>';
+}
+function ranked(){return state.nations.slice().sort((a,b)=>b.hp-a.hp||b.areas-a.areas||b.dead-a.dead)}
+function countryLink(id){return '<button data-id="'+id+'">'+state.nations[id].name+'</button>'}
+function renderEvent(e){
+  const {kind,a,b,detail}=e;
+  const signed=n=>n>0?'+'+n:''+n;
+  const title=['','互市友好','缔结同盟','爆发冲突'][kind];
+  const style='style="color:'+relColors[kind]+'"';
+  let text=countryLink(a);
+  if(kind===5)text+=' 改用 '+strategies[detail];
+  else if(kind===4)text+=' <span '+style+'>吞并</span> '+countryLink(b)+'，接收其全部领地';
+  else{
+    text+=' 与 '+countryLink(b)+' <span '+style+'>'+title+'</span>';
+    text+='<br><small>生命 '+(detail[0]===detail[1]?'双方 '+signed(detail[0]):signed(detail[0])+' / '+signed(detail[1]))+'</small>';
+  }
+  return '<div class="event"><span class="badge" '+style+'>'+icon(['','friend','ally','war','flag','tune'][kind],15)+'</span><div>'+text+'</div></div>';
+}
+function updateFeed(reset=false){
+  const c=state.nations[selected],list=c?c.events:state.events,filter=+$('eventFilter').value,feed=$('feed');
+  const y=reset?0:feed.scrollTop,old=feed.scrollHeight;
+  let last=-1,html='';
+  for(const e of list){
+    if(filter&&e.kind!==filter)continue;
+    if(e.turn!==last){html+='<div class="stamp">第 '+e.turn+' 回合</div>';last=e.turn}
+    html+=renderEvent(e);
+  }
+  feed.innerHTML=html||'<div class="empty">暂无相关事件</div>';
+  feed.scrollTop=y>10?Math.max(0,y+feed.scrollHeight-old):0;
+}
+function selectCountry(id){
+  selected=id;hideTip();
+  $('leaders').hidden=id!==-1;$('details').hidden=id===-1;
+  $('eventFilter').value='';
+  $('feedTitle').textContent=id===-1?'外交纪事':'本国纪事';
+  if(id>=0){
+    const c=state.nations[id];
+    $('details').innerHTML='<div class="sectionHead"><h2 class="row">'+shield(c,29)+c.name+'</h2><button id="back" class="flat">返回全局 '+icon('close',15)+'</button></div>'+
+      '<div class="line"><span id="area"></span><select id="strategy" aria-label="单国策略">'+strategies.map((name,i)=>'<option value="'+i+'">'+name+'</option>').join('')+'</select></div>'+
+      '<div class="row" style="margin-top:12px"><small>生命值</small><div id="hp" style="flex:1"></div></div><svg id="history" viewBox="0 0 260 55" preserveAspectRatio="none"></svg>'+
+      '<div class="line"><b id="relationsTitle">外交关系</b><small id="relationNote"></small></div><div id="pairs" class="scroll"></div>';
+    $('back').onclick=()=>selectCountry(-1);
+    $('strategy').value=c.strategy;
+    $('strategy').onchange=e=>{
+      c.strategy=+e.target.value;record(state,5,c,null,c.strategy);
+      checkEnd(state);schedule();updateUI(true);
+    };
+    $('details').scrollTop=0;
+  }
+  atlas.paint(id);updateUI(true);
+}
+function updateDetails(){
+  const c=state.nations[selected];
+  $('strategy').disabled=!!c.dead;$('strategy').title=descriptions[c.strategy];
+  $('area').textContent=c.dead?'第 '+c.dead+' 回合灭亡':c.areas+' 块领地 · 存续 '+c.turns+' 回合';
+  $('hp').innerHTML=bar(c);
+  const line=c.history.map((v,i)=>i*260/(c.history.length-1)+','+(52-v*.49)).join(' ');
+  $('history').innerHTML='<title>最近 '+c.history.length+' 次生命记录</title><path d="M0 42H260" stroke="#ff797463" stroke-dasharray="3 4"/><polygon points="0,55 '+line+' 260,55" fill="#62d7b31a"/><polyline points="'+line+'" stroke-width="1.7" stroke="#62d7b3" fill="none"/>';
+  $('relationsTitle').textContent=c.dead?'已被 '+state.nations[c.by].name+' 吞并':'外交关系';
+  $('relationNote').textContent=c.dead?'':'接壤 '+c.neighbors.size+' 国 · 我方 / 对方';
+  const pairs=c.dead?[]:state.alive.filter(b=>b!==c).map(b=>({b,k:relation(c.id,b.id)?.kind||0})).sort((a,b)=>b.k-a.k);
+  $('pairs').innerHTML=pairs.map(({b,k})=>{
+    const x=state.memory[c.id*state.n+b.id],y=state.memory[b.id*state.n+c.id];
+    return '<button class="pair" data-id="'+b.id+'"><span class="row">'+shield(b,16)+b.name+(c.neighbors.has(b)?'<small class="gold">邻国</small>':'')+'</span><small>'+(x?actions[x]+' / '+actions[y]:'未接触')+'</small><span style="color:'+relColors[k]+'">'+relNames[k]+'</span></button>';
+  }).join('');
+}
+function updateUI(reset=false){
+  $('round').textContent=state.turn;$('alive').textContent=state.alive.length;$('total').textContent='/ '+state.n;
+  const relations=[...state.relations.values()];
+  $('allies').textContent=relations.filter(r=>r.kind===2).length;
+  $('wars').textContent=relations.filter(r=>r.kind===3).length;
+  if(selected<0)$('top').innerHTML=ranked().filter(c=>!c.dead).slice(0,5).map(countryRow).join('');
+  else updateDetails();
+  updateFeed(reset);dirty=true;
+}
+let running=true,speed=1,timer;
+function tick(){
+  const old=state.revision;
+  advance(state);
+  if(state.ended)schedule();
+  if(old!==state.revision){
+    atlas.paint(selected);
+    const start=performance.now();
+    for(const e of state.events){
+      if(e.turn!==state.turn)break;
+      if(e.kind===4)annexations.push({winner:state.nations[e.a],loser:state.nations[e.b],start});
+    }
+  }
+  if(hover>=0)tooltip(pointerX,pointerY);
+  updateUI();
+}
+function schedule(){
+  clearInterval(timer);
+  if(state.ended)running=false;
+  $('ending').hidden=!state.ended;
+  $('reason').textContent=state.alive.length===1?state.alive[0].name+' 统一了全部领土。':state.alive.length+' 国和平共存，已无可能再爆发战事。';
+  $('play').disabled=$('next').disabled=state.ended;
+  if(running&&!document.querySelector('dialog[open]'))timer=setInterval(tick,1800/speed);
+  $('play').innerHTML=icon(running?'pause':'play');
+  $('play').title=state.ended?'游戏结束':(running?'暂停':'继续')+'（空格）';
+  $('status').classList.toggle('paused',!running);
+}
+function restart(counts){
+  annexations=[];
+  state=createWorld(counts,Math.floor(Math.random()*4294967296),true);
+  advance(state);
+  atlas=makeAtlas(state);setZoom(1);running=true;
+  selectCountry(-1);schedule();
+}
+function step(){if(state.ended)return;running=false;schedule();tick()}
+$('play').onclick=()=>{running=!running;schedule()};
+$('next').onclick=step;
+$('restart').onclick=()=>restart(policyCounts(state));
+$('eventFilter').onchange=()=>updateFeed(true);
+document.querySelectorAll('.speeds button').forEach(button=>button.onclick=()=>{
+  document.querySelector('.speeds .active').classList.remove('active');button.classList.add('active');
+  speed=parseInt(button.textContent);schedule();
+});
+document.addEventListener('keydown',e=>{
+  if(document.querySelector('dialog[open]')||['INPUT','SELECT'].includes(e.target.tagName))return;
+  if(e.key==='Escape')selectCountry(-1);
+  if(e.code==='Space'){e.preventDefault();$('play').click()}
+  if(e.key==='ArrowRight'){e.preventDefault();step()}
+});
+function openDialog(id){$(id).showModal();schedule()}
+document.querySelectorAll('dialog').forEach(dialog=>dialog.onclose=schedule);
+document.addEventListener('click',e=>{
+  const close=e.target.closest('[data-close]'),target=e.target.closest('[data-id]');
+  if(close)close.closest('dialog').close();
+  if(target){
+    if($('countries').open)$('countries').close();
+    selectCountry(+target.dataset.id);
+  }
+});
+$('help').onclick=()=>openDialog('rules');
+$('all').onclick=()=>{$('roster').innerHTML=ranked().map(countryRow).join('');openDialog('countries');$('roster').scrollTop=0};
+const mixColors=['#60c8a7','#ed827c','#b8a1e1','#d9ba76','#83b883','#c88662'];
+$('counts').innerHTML=strategies.map((name,i)=>'<label class="setting"><div><b style="color:'+mixColors[i]+'">'+name+'</b><small>'+descriptions[i]+'</small></div><input type="number" min="0" max="100" aria-label="'+name+'数量"><span></span></label>').join('');
+const countFields=[...$('counts').querySelectorAll('input')];
+function readCounts(){return countFields.map(f=>+f.value)}
+function validSize(){return $('size').value!==''&&$('size').validity.valid}
+function checkSettings(){
+  const n=+$('size').value,counts=readCounts(),total=sum(counts);
+  const valid=validSize()&&countFields.every(f=>f.value!==''&&f.validity.valid);
+  $('sum').textContent=valid?'已分配 '+total+' / '+n+' 国':'请输入范围内的整数';
+  $('sum').className=valid&&total===n?'positive':'negative';
+  $('apply').disabled=!valid||total!==n;
+  $('balance').disabled=!valid;$('even').disabled=!validSize();
+  countFields.forEach((f,i)=>f.nextElementSibling.textContent=valid?(counts[i]*100/n).toFixed(1)+'%':'—');
+  $('mix').innerHTML=counts.map((count,i)=>'<i style="flex:'+Math.max(0,count)+';background:'+mixColors[i]+'"></i>').join('');
+}
+function fillCounts(counts){countFields.forEach((f,i)=>f.value=counts[i]);checkSettings()}
+$('setup').onclick=()=>{$('size').value=state.n;fillCounts(policyCounts(state));openDialog('settings')};
+$('size').oninput=checkSettings;
+$('counts').oninput=checkSettings;
+$('balance').onclick=()=>fillCounts(distribute(+$('size').value,readCounts()));
+$('even').onclick=()=>fillCounts(distribute(+$('size').value,strategies.map(()=>1)));
+$('apply').onclick=()=>{$('settings').close();restart(readCounts())};
+function resultsTable(rows,runs,turns){
+  const best=key=>Math.min(...rows.map(row=>row[key]));
+  return '<p>已完成 '+runs+' 局，每局最多 '+turns+' 回合，按生存率排序</p><table><thead><tr><th>策略</th><th>样本数</th><th>生存率</th><th>平均存活回合</th><th>生命波动</th><th>濒危频率</th></tr></thead><tbody>'+
+    rows.map(r=>'<tr><td style="color:'+mixColors[r.i]+'">'+r.name+'</td><td>'+r.n+'</td><td class="positive">'+r.rate.toFixed(2)+'%<span class="track"><i style="width:'+r.rate+'%;background:var(--mint)"></i></span></td><td>'+r.life.toFixed(1)+'</td><td class="'+(r.volatility===best('volatility')?'gold':'')+'">'+r.volatility.toFixed(2)+'</td><td class="'+(r.risk===best('risk')?'gold':'')+'">'+r.risk.toFixed(3)+'%</td></tr>').join('')+'</tbody></table>';
+}
+let batchJob=0,previousMix='';
+const workers=[];
+function stopBatch(){
+  for(const w of workers)w.terminate();
+  workers.length=0;
+  batchJob++;$('run').disabled=false;$('runs').disabled=false;$('turns').disabled=false;
+}
+$('experiment').onclose=()=>{stopBatch();schedule()};
+$('batch').onclick=()=>{
+  const counts=policyCounts(state),mix=counts.join(',');
+  $('configNote').textContent='每局 '+state.n+' 国，沿用当前策略数量，随机重排位置与策略。当前世界暂停，关闭窗口后恢复。';
+  if(mix!==previousMix||!$('results').querySelector('table')){
+    $('results').innerHTML='<div class="empty">点击「开始模拟」比较各策略的生存时间和稳定性。</div>';
+  }
+  previousMix=mix;openDialog('experiment');
+};
+$('run').onclick=()=>{
+  const runs=+$('runs').value,turns=+$('turns').value;
+  if(!runs||!turns||!$('runs').checkValidity()||!$('turns').checkValidity()){
+    $('results').textContent='请输入 1 – 1000 的整数局数与 1 – 10000 的整数回合数。';return;
+  }
+  const token=++batchJob,counts=policyCounts(state),stats=newStats();
+  let done=0;
+  $('run').disabled=true;$('runs').disabled=true;$('turns').disabled=true;
+  $('results').innerHTML='<p id="progressText">正在生成世界…</p><progress id="progress" max="'+runs+'" value="0"></progress>';
+  const nextArgs=()=>[counts,turns,Math.floor(Math.random()*4294967296)];
+  function receive(partial){
+    if(token!==batchJob||!$('experiment').open)return;
+    mergeStats(stats,partial);done++;
+    $('progress').value=done;$('progressText').textContent='已完成 '+done+' / '+runs+' 局 · 关闭窗口可中止';
+    if(done===runs){$('results').innerHTML=resultsTable(metrics(stats),runs,turns);stopBatch()}
+  }
+  // File URLs may disable workers. Keep completed trials and finish locally if blocked.
+  function fallback(){
+    if(token!==batchJob)return;
+    for(const w of workers)w.terminate();
+    workers.length=0;
+    function chunk(){
+      if(token!==batchJob||!$('experiment').open)return;
+      receive(trial(...nextArgs()));
+      if(done<runs)setTimeout(chunk,0);
+    }
+    setTimeout(chunk,0);
+  }
+  if(!window.Worker){fallback();return}
+  const source=new Blob([$('engine').textContent,'\nself.onmessage=e=>postMessage(trial(...e.data));'],{type:'text/javascript'});
+  const url=URL.createObjectURL(source);
+  let started=0;
+  function send(w){if(started<runs){started++;w.postMessage(nextArgs())}}
+  try{
+    const count=Math.min(3,runs,Math.max(1,(navigator.hardwareConcurrency||2)-1));
+    for(let i=0;i<count;i++){
+      const w=new Worker(url);
+      workers.push(w);
+      w.onmessage=e=>{if(token===batchJob&&workers.includes(w)){receive(e.data);send(w)}};
+      w.onerror=()=>{if(workers.includes(w))fallback()};
+      send(w);
+    }
+  }catch{fallback()}
+  finally{URL.revokeObjectURL(url)}
+};
+new ResizeObserver(()=>{resize();dirty=true}).observe(canvas);
+resize();restart(initialCounts);requestAnimationFrame(animate);
+</script>
+</body>
+</html>
