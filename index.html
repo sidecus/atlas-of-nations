@@ -229,7 +229,20 @@ aside{display:block}#details{max-height:none}.round{gap:5px;margin-right:3px}.ro
   <p>每国初始生命 80，上限 100。点击领土或国名可查看该国与所有存续国的关系、调整策略。点击海面或按 Esc 返回全局。拖动地图平移，滚轮缩放。空格暂停或继续，方向键 → 单步。国名旁是生命值，下方显示策略和当前关系。多种关系并存时依次优先显示交战、同盟、友好，无关系时显示中立。</p>
   <h3>外交与记忆</h3>
   <p>首回合约四分之一、之后每回合约十三分之一的存续国发起接触。发起方随机选择一个陆地邻国，无邻国则跳过。各国同时表态，逐对结算。以牙还牙只记对方上一次对自己的行为，即使关系过期也保留记忆。</p>
-  <p>只有共用陆地边界的邻国能互市或结盟，隔海或仅角点相接不算。首次互相示好时互市友好，各加 3 点。在友好或同盟有效期内再次互相示好，则结盟或续盟，各加 8 点。交战和吞并也仅限邻国。只要有一方敌对就交战，单方发难时发难方损失 6 点，对方损失 10 点，双方敌对时各损失 8 点。</p>
+  <p>只有共用陆地边界的邻国才能接触，隔海或仅角点相接不算。双方互相示好时，若已有同盟则续盟，若处于友好期则结盟，其他情况下建立互市友好关系。只要一方敌对就会交战。</p>
+  <h3>行动与生命值</h3>
+  <table aria-label="行动与生命值">
+    <thead><tr><th>行动</th><th>生命值变化</th></tr></thead>
+    <tbody>
+      <tr><td>互市友好</td><td>双方各 +1</td></tr>
+      <tr><td>缔结同盟</td><td>双方各 +3</td></tr>
+      <tr><td>续盟</td><td>双方各 +2</td></tr>
+      <tr><td>主动攻击</td><td>发难方 −6</td></tr>
+      <tr><td>遭受攻击</td><td>受攻方 −10</td></tr>
+      <tr><td>双方交战（互相敌对）</td><td>双方各 −8</td></tr>
+      <tr><td>成功吞并</td><td>胜方战后 +10</td></tr>
+    </tbody>
+  </table>
   <p>新接触会替换原关系。同盟、友好、交战分别保持 12、7、4 回合，之后回到中立。连线表示最近的关系，生命变化只在接触时结算。全局中立不画线，选中后以灰色表示中立国。</p>
   <h3>吞并与共存</h3>
   <p>交战后较弱一方生命 ≤ 20 时有 45% 概率被吞并，归零必被吞并。平手随机决定强弱。胜方接收全部领地并恢复 10 点。吞并后立即按新边界更新邻国。</p>
@@ -414,8 +427,8 @@ function mergeBorders(winner,loser){
   }
   loser.neighbors.clear();
 }
-function record(s,kind,a,b,detail){
-  const event={turn:s.turn,kind,a:a.id,b:b?.id,detail};
+function record(s,kind,a,b,detail,renewal=false){
+  const event={turn:s.turn,kind,a:a.id,b:b?.id,detail,renewal};
   for(const list of [s.events,a.events,b?.events])if(list){
     list.unshift(event);
     if(list.length>(list===s.events?400:80))list.pop();
@@ -434,11 +447,11 @@ function encounter(s,a,b){
     a.hp=Math.max(0,a.hp-(x===y?8:x===3?6:10));
     b.hp=Math.max(0,b.hp-(x===y?8:y===3?6:10));
   }else{
-    const gain=kind===2?8:3;
+    const gain=kind===1?1:previous.kind===2?2:3;
     a.hp=Math.min(100,a.hp+gain);b.hp=Math.min(100,b.hp+gain);
   }
   s.relations.set(key,{a,b,kind,until:s.turn+durations[kind]});
-  if(s.live)record(s,kind,a,b,[a.hp-oldA,b.hp-oldB]);
+  if(s.live)record(s,kind,a,b,[a.hp-oldA,b.hp-oldB],kind===2&&previous.kind===2);
   if(kind!==3||Math.min(a.hp,b.hp)>20)return;
   const [winner,loser]=a.hp>b.hp||(a.hp===b.hp&&s.rng()<.5)?[a,b]:[b,a];
   if(loser.hp>0&&s.rng()>=.45)return;
@@ -780,7 +793,7 @@ function countryLink(id){return '<button data-id="'+id+'">'+state.nations[id].na
 function renderEvent(e){
   const {kind,a,b,detail}=e;
   const signed=n=>n>0?'+'+n:''+n;
-  const title=['','互市友好','缔结同盟','爆发冲突'][kind];
+  const title=['','互市友好',e.renewal?'续盟':'缔结同盟','爆发冲突'][kind];
   const style='style="color:'+relColors[kind]+'"';
   let text=countryLink(a);
   if(kind===5)text+=' 改用 '+strategies[detail];
