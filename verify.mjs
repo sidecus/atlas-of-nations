@@ -14,16 +14,47 @@ loadAnalytics({protocol:'https:'},{},{
   createElement:()=>({}), head:{appendChild:script=>sources.push(script.src)}
 });
 assert.deepEqual(sources,['/_vercel/insights/script.js']);
-const {createWorld,advance,encounter,act,distribute,policyCounts,newStats,accumulate,metrics,canFight,checkEnd,initialCounts,strategies,trial,mergeStats,recapStats} =
-  new Function(scripts.engine+';return {createWorld,advance,encounter,act,distribute,policyCounts,newStats,accumulate,metrics,canFight,checkEnd,initialCounts,strategies,trial,mergeStats,recapStats}')();
-assert.deepEqual(strategies,['始终友善','始终敌对','以牙还牙','纯随机','偏善随机','偏恶随机']);
+const {createWorld,advance,encounter,act,distribute,allocateStrategy,policyCounts,newStats,accumulate,metrics,canFight,checkEnd,initialCounts,strategies,trial,mergeStats,recapStats} =
+  new Function(scripts.engine+';return {createWorld,advance,encounter,act,distribute,allocateStrategy,policyCounts,newStats,accumulate,metrics,canFight,checkEnd,initialCounts,strategies,trial,mergeStats,recapStats}')();
+assert.deepEqual(strategies,['始终友善','始终敌对','以牙还牙','纯随机','宽容以待','记仇到底']);
 assert.deepEqual(initialCounts,[8,8,8,10,8,8]);
-assert.deepEqual(distribute(20,[2,3,0,0,0,0]),[8,12,0,0,0,0]);
-for(let n=2;n<=100;n++)assert.equal(distribute(n,initialCounts).reduce((a,b)=>a+b),n);
-for(const [strategy,p] of [[3,.5],[4,.75],[5,.25]]){
-  assert.equal(act(strategy,0,()=>p-.001),1);
-  assert.equal(act(strategy,0,()=>p),3);
+const {worldPresets,matchingPreset,defaultRules}=new Function(scripts.engine+';return {worldPresets,matchingPreset,defaultRules}')();
+assert.deepEqual(worldPresets.map(p=>p.name),['默认世界','恩怨分明','偶有误会','误会频发']);
+assert.equal(matchingPreset(initialCounts,200,defaultRules),worldPresets[0]);
+for(const [i,chance] of [0,1,3].entries()){
+  const preset=worldPresets[i+1];
+  const counts=[5,5,12,6,17,5];
+  const rules={...defaultRules,defend:-10,mutual:-6,forgiveness:60,randomEnabled:chance>0,randomChance:chance};
+  assert.equal(matchingPreset(counts,1000,rules),preset);
+  assert.equal(matchingPreset(initialCounts,1000,rules),undefined);
+  assert.equal(matchingPreset(counts,200,rules),undefined);
+  assert.equal(matchingPreset(counts,1000,{...rules,mutual:-5}),undefined);
 }
+assert.deepEqual(distribute(20,[2,3,0,0,0,0]),[8,12,0,0,0,0]);
+// A strategy can spend only its own count and the unassigned pool.
+const partialMix=[15,10,20,0,0,0];
+assert.deepEqual(allocateStrategy(50,partialMix,3,10),[15,10,20,5,0,0]);
+assert.deepEqual(allocateStrategy(50,partialMix,2,0),[15,10,0,0,0,0]);
+assert.deepEqual(allocateStrategy(40,partialMix,0,12),[12,10,20,0,0,0]);
+assert.deepEqual(allocateStrategy(40,partialMix,1,12),partialMix);
+for(let n=2;n<=100;n++){
+  const counts=distribute(n,initialCounts);
+  assert.equal(counts.reduce((a,b)=>a+b),n);
+  for(const i of counts.keys()){
+    const cleared=allocateStrategy(n,counts,i,0);
+    assert.equal(cleared[i],0);
+    assert.deepEqual(allocateStrategy(n,cleared,i,n),counts);
+    assert.deepEqual(allocateStrategy(n,counts,i,n),counts);
+  }
+}
+assert.equal(act(3,0,()=>.499),1);
+assert.equal(act(3,0,()=>.5),3);
+const noRoll=()=>assert.fail('A deterministic decision should not draw a random number');
+for(const previous of [0,1])assert.equal(act(4,previous,noRoll),1);
+assert.equal(act(4,3,()=>.199),1);
+assert.equal(act(4,3,()=>.2),3);
+assert.equal(act(4,3,noRoll,0),3);
+assert.equal(act(4,3,noRoll,100),1);
 
 assert.doesNotMatch(html,/生命|平行世界|重演/);
 assert.match(html,/列国纪元/);
@@ -70,23 +101,41 @@ verifyBorders(world);
 const a=world.nations.find(x=>[...x.neighbors].some(y=>[...y.neighbors].some(z=>z!==x&&!x.neighbors.has(z))));
 const b=[...a.neighbors].find(y=>[...y.neighbors].some(z=>z!==a&&!a.neighbors.has(z)));
 const c=[...b.neighbors].find(z=>z!==a&&!a.neighbors.has(z));
+// A grudge outlasts friendly contact, policy changes and expired relations.
+const memoryWorld=createWorld(initialCounts,141,true);
+const [attacker,keeper,innocent]=[a,b,c].map(n=>memoryWorld.nations[n.id]);
+memoryWorld.turn=1;
+memoryWorld.rng=noRoll;
+attacker.strategy=1;keeper.strategy=innocent.strategy=0;
+encounter(memoryWorld,attacker,keeper);
+attacker.strategy=0;
+encounter(memoryWorld,keeper,attacker);
+memoryWorld.relations.clear();
+keeper.strategy=5;
+assert.equal(memoryWorld.memory[attacker.id*memoryWorld.n+keeper.id],1);
+encounter(memoryWorld,keeper,innocent);
+assert.deepEqual(memoryWorld.events[0].choices,[1,1]);
+encounter(memoryWorld,attacker,keeper);
+assert.deepEqual(memoryWorld.events[0].choices,[1,3]);
+assert.deepEqual(memoryWorld.events[0].grudge,[keeper.id]);
 world.turn=1;
 a.strategy=b.strategy=c.strategy=0;
 encounter(world,a,c);encounter(world,c,a);
 assert.deepEqual([world.events.length,world.relations.size,a.hp,c.hp],[0,0,80,80]);
 encounter(world,a,b);assert.equal(world.events[0].kind,1);
-assert.deepEqual([a.hp,b.hp],[81,81]);
+assert.deepEqual([a.hp,b.hp],[83,83]);
 encounter(world,b,a);assert.equal(world.events[0].kind,2);
-assert.deepEqual([a.hp,b.hp],[84,84]);
+assert.deepEqual([a.hp,b.hp],[87,87]);
 assert.equal(world.events[0].renewal,false);
 encounter(world,a,b);
 assert.equal(world.events[0].renewal,true);
-assert.deepEqual([a.hp,b.hp],[86,86]);
+assert.deepEqual(world.events[0].detail,[3,3]);
+assert.deepEqual([a.hp,b.hp],[90,90]);
 a.strategy=1;a.hp=100;b.hp=1;
 encounter(world,a,c);encounter(world,c,a);
 assert.deepEqual([a.hp,c.hp,world.events.length,world.memory[a.id*world.n+c.id]],[100,80,3,0]);
 encounter(world,a,b);
-assert.equal(a.hp,100);assert.equal(hit(b.x,b.y),a.id);
+assert.equal(a.hp,115);assert.equal(hit(b.x,b.y),a.id);
 assert.equal(world.relations.size,0);assert.ok(a.neighbors.has(c));
 verifyBorders(world);
 a.strategy=0;encounter(world,c,a);encounter(world,a,c);
@@ -102,17 +151,144 @@ const student=lesson.nations.find(c=>c.strategy===0);
 advance(lesson);advance(lesson);
 student.strategy=2;
 advance(lesson);
-assert.deepEqual(student.history,[80,70,60,52]);
-assert.deepEqual(recapStats(lesson).ranked.map(r=>r.i),[0,1]);
+assert.deepEqual(student.history,[80,77,74,73]);
+assert.deepEqual(lesson.nations.find(c=>c!==student).history,[80,85,90,89]);
+assert.deepEqual(recapStats(lesson).ranked.map(r=>r.i),[1,0]);
+
+// A reversal is independent for each side. Tit-for-tat sees the actual choice.
+const noisy={...lesson.rules,randomEnabled:true,randomChance:10};
+const mistakes=createWorld([0,0,2,0,0,0],2,true,noisy);
+const [first,second]=mistakes.alive;
+const rolls=[.099,.1,.1,.1,.1,.099];
+mistakes.rng=()=>rolls.shift();
+mistakes.turn=1;
+first.hp=99;
+encounter(mistakes,first,second);
+assert.deepEqual(mistakes.events[0].planned,[1,1]);
+assert.deepEqual(mistakes.events[0].choices,[3,1]);
+assert.deepEqual(mistakes.events[0].detail,[5,-3]); // Attack rewards can also cross 100.
+encounter(mistakes,first,second);
+assert.deepEqual(mistakes.events[0].choices,[1,3]);
+assert.equal(mistakes.events[0].planned,undefined);
+encounter(mistakes,first,second);
+assert.deepEqual(mistakes.events[0].planned,[3,1]);
+assert.deepEqual(mistakes.events[0].choices,[3,3]);
+assert.equal(rolls.length,0);
+
+const friendly=[2,0,0,0,0,0];
+const calm=createWorld(friendly,2,true,noisy);
+calm.rng=()=>.8;
+advance(calm);
+assert.ok(!calm.ended); // Two friendly nations can still make mistakes.
+for(const rules of [{...noisy,randomEnabled:false},{...noisy,randomChance:0}]){
+  calm.rules=rules;
+  calm.rng=()=>assert.fail('Disabled reversals must not consume random draws');
+  encounter(calm,...calm.alive);
+  assert.ok(!canFight(calm));
+}
+const reversed={...noisy,randomChance:100};
+calm.rules=reversed;
+calm.rng=()=>.99;
+for(let i=0;i<strategies.length;i++){
+  calm.everHostile.fill(0);
+  for(const c of calm.alive)c.strategy=i;
+  assert.equal(canFight(calm),i!==1);
+  encounter(calm,...calm.alive);
+  const e=calm.events[0];
+  assert.deepEqual(e.choices,e.planned.map(x=>x===1?3:1));
+  assert.equal(e.mirror,undefined);
+}
+for(const c of calm.alive)c.neighbors.clear();
+assert.ok(!canFight(calm));
+const customNoise={...noisy,forgiveness:73};
+const liveNoise=createWorld(initialCounts,99,true,customNoise,300);
+while(!liveNoise.ended&&liveNoise.turn<300)advance(liveNoise);
+const noiseStats=newStats();
+accumulate(noiseStats,liveNoise);
+assert.deepEqual(trial(initialCounts,300,99,customNoise),noiseStats);
+assert.notDeepEqual(trial(initialCounts,300,99,noisy),noiseStats);
+
+// With forgiveness off, copy the other country's last move even when our own differed.
+const response=createWorld([0,1,0,0,1,0],2,true,{...lesson.rules,forgiveness:0});
+const forgiving=response.nations.find(c=>c.strategy===4);
+const hostile=response.nations.find(c=>c.strategy===1);
+encounter(response,forgiving,hostile);
+assert.deepEqual(response.events[0].choices,[1,3]);
+encounter(response,forgiving,hostile);
+assert.deepEqual(response.events[0].choices,[3,3]);
+
+// Only the action actually received can trigger a grudge or forgiveness.
+const pairMemory=createWorld(friendly,2,true,reversed,0);
+const [kind,strict]=pairMemory.alive;
+pairMemory.turn=1;
+kind.strategy=1;strict.strategy=5;
+encounter(pairMemory,kind,strict);
+assert.deepEqual(pairMemory.events[0].choices,[1,3]);
+assert.ok(canFight(pairMemory)); // The reversed attack on strict was friendly.
+kind.strategy=0;
+encounter(pairMemory,kind,strict);
+assert.deepEqual(pairMemory.events[0].choices,[3,3]);
+kind.strategy=5;
+assert.ok(!canFight(pairMemory)); // Both now plan hostility, reversed to peace.
+pairMemory.rules=lesson.rules;
+assert.ok(canFight(pairMemory));
+kind.strategy=4;strict.strategy=0;
+assert.ok(canFight(pairMemory));
+pairMemory.rules={...lesson.rules,forgiveness:100};
+assert.ok(!canFight(pairMemory));
+encounter(pairMemory,kind,strict);
+assert.deepEqual(pairMemory.events[0].forgave,[kind.id]);
+assert.deepEqual(pairMemory.events[0].choices,[1,1]);
+strict.strategy=5;
+assert.ok(canFight(pairMemory));
+encounter(pairMemory,strict,kind);
+assert.deepEqual(pairMemory.events[0].choices,[3,1]);
+pairMemory.rules={...reversed,forgiveness:100};
+encounter(pairMemory,strict,kind);
+assert.deepEqual(pairMemory.events[0].planned,[3,1]);
+assert.deepEqual(pairMemory.events[0].choices,[1,3]);
+assert.equal(pairMemory.events[0].forgave,undefined);
+assert.equal(pairMemory.events[0].grudge,undefined);
 
 // Only the last act *received* from another living nation can trigger retaliation.
-const peace=createWorld([2,0,0,0,0,0],9,true);
+const peace=createWorld(friendly,9,true,undefined,0);
 advance(peace);advance(peace);
 assert.ok(peace.ended);assert.equal(peace.turn,1);
 const [mirror,other]=peace.alive;
-const early=newStats();accumulate(early,peace,1000);
-assert.equal(metrics(early)[0].life,1000);assert.equal(early[0].observed,2);
-for(const strategy of [1,3,4,5]){
+// A deadline keeps peaceful play going. The last encounter counts exactly once.
+for(const years of [1,10,100,200,500,1000]){
+  const timed=createWorld(friendly,2,true,undefined,years);
+  for(let i=1;i<=years;i++){
+    assert.ok(!timed.ended);
+    advance(timed);
+  }
+  assert.ok(timed.ended);
+  advance(timed);
+  assert.equal(timed.turn,years);
+  const points=years===1?83:80+3+4+3*(years-2);
+  assert.deepEqual(timed.alive.map(c=>c.hp),[points,points]);
+  assert.equal(recapStats(timed).strongest.length,2);
+  assert.equal(metrics(trial(friendly,years,2))[0].average,points);
+}
+const contest=createWorld([2,1,1,0,0,0],2,true);
+const [king,fallen]=contest.nations.filter(c=>c.strategy===0);
+const landlord=contest.nations.find(c=>c.strategy===1);
+const rival=contest.nations.find(c=>c.strategy===2);
+king.hp=180;fallen.hp=0;fallen.dead=2;fallen.areas=0;
+contest.alive=contest.alive.filter(c=>c!==fallen);
+landlord.hp=rival.hp=95;landlord.areas=2;
+const ranking=recapStats(contest);
+assert.deepEqual(ranking.strongest,[king]);
+assert.deepEqual(ranking.leaders,[landlord]);
+assert.deepEqual(ranking.best.map(r=>r.i),[1,2]);
+assert.deepEqual(ranking.ranked.map(r=>r.average),[95,95,90]);
+assert.equal(ranking.highest,180);
+
+for(const strategy of [2,4,5]){
+  other.strategy=strategy;checkEnd(peace);
+  assert.ok(peace.ended); // No hostile history to react to.
+}
+for(const strategy of [1,3]){
   other.strategy=strategy;checkEnd(peace);
   assert.ok(!peace.ended); // No active wars, but one is still possible.
 }
@@ -129,18 +305,18 @@ assert.equal(peace.memory[mirror.id*2+other.id],3);
 assert.ok(peace.ended);assert.equal(peace.relations.size,0);
 other.strategy=2;checkEnd(peace);advance(peace);advance(peace);
 assert.ok(!peace.ended); // Two mirrors can take turns retaliating.
-// Reward uses post-combat HP before annexation clears it. Mutual attacks cost 8.
+// Reward uses post-combat HP before annexation clears it. Mutual attacks cost 1.
 for(const [remaining,reward] of [[0,10],[5,13],[10,15],[15,18],[20,20]]){
   const battle=createWorld([0,2,0,0,0,0],2,true);
   battle.turn=1;
   battle.rng=()=>0;
   const [winner,loser]=battle.alive;
-  loser.hp=remaining+8;
+  loser.hp=remaining+1;
   encounter(battle,winner,loser);
   assert.equal(loser.dead,1);
-  assert.equal(winner.hp,80-8+reward);
+  assert.equal(winner.hp,80-1+reward);
 }
-const custom={trade:4,alliance:5,renew:6,attack:2,defend:7,mutual:100,bonus:0,conversion:25,threshold:40,chance:100};
+const custom={...lesson.rules,trade:4,alliance:5,renew:6,attack:-2,defend:-7,mutual:-100,bonus:0,conversion:25,threshold:40,chance:100};
 const testWorld=createWorld([2,0,0,0,0,0],2,true,custom);
 testWorld.turn=1;
 const [left,right]=testWorld.alive;
@@ -165,22 +341,24 @@ assert.equal(sudden.alive.length,1);
 const report=recapStats(sudden);
 assert.equal(report.largest,2);
 assert.equal(report.milestones.length,1);
-assert.equal(report.best[0].survived,1);
-assert.equal(report.best[0].total,2);
+assert.equal(report.best[0].average,.5);
+assert.equal(report.best[0].n,2);
+assert.ok(sudden.ended);
+assert.equal(sudden.turn,1);
 assert.deepEqual(sudden.events[1].choices,[3,3]);
 assert.equal(sudden.alive[0].hp,1);
 const expected=newStats();
-accumulate(expected,sudden,100);
+accumulate(expected,sudden);
 assert.deepEqual(trial(pair,100,2,custom),expected);
 const duel=createWorld([0,2,0,0,0,0],2,true);
-for(let i=0;i<20;i++)advance(duel);
+for(let i=0;i<80;i++)advance(duel);
 assert.ok(duel.ended);assert.equal(duel.alive.length,1);
 assert.equal(duel.alive[0].areas,2);
 assert.equal(duel.relations.size,0);
 for(const nation of world.alive)nation.strategy=2;
 assert.ok(!canFight(world)); // Memories of annexed A and B are irrelevant.
 
-const isolated=createWorld([0,2,0,0,0,0],2);
+const isolated=createWorld([0,2,0,0,0,0],2,false,undefined,0);
 for(const nation of isolated.alive)nation.neighbors.clear();
 advance(isolated);
 assert.ok(isolated.ended);
@@ -191,45 +369,47 @@ let ended=0;
 for(let seed=0;seed<100;seed++){
   const s=createWorld(initialCounts,seed,seed<5);
   assert.deepEqual(policyCounts(s),initialCounts);
-  const trace=s.nations.map(()=>[]);
-  while(!s.ended&&s.turn<1000){
+  assert.equal(s.duration,200);
+  while(!s.ended&&s.turn<200){
     advance(s);
     for(const nation of s.nations){
-      assert.ok(nation.hp>=0&&nation.hp<=100);
-      if(seed===0&&(!nation.dead||nation.dead===s.turn))trace[nation.id].push(nation.hp);
+      assert.ok(nation.hp>=0&&Number.isSafeInteger(nation.hp));
     }
     for(const r of s.relations.values()){
       assert.ok(!r.a.dead&&!r.b.dead&&r.until>s.turn);
       assert.ok(r.a.neighbors.has(r.b)&&r.b.neighbors.has(r.a));
     }
   }
-  if(s.ended)ended++;
+  assert.ok(s.ended);
+  if(s.turn===200)ended++;
+  else assert.equal(s.alive.length,1);
   if(s.live){
     verifyBorders(s);
     const replay=createWorld(initialCounts,seed);
-    while(!replay.ended&&replay.turn<1000)advance(replay);
-    const snapshot=w=>w.nations.map(c=>[c.hp,c.turns,c.dead,c.areas,c.m2,c.danger]);
+    while(!replay.ended&&replay.turn<200)advance(replay);
+    const snapshot=w=>w.nations.map(c=>[c.hp,c.dead,c.areas]);
     assert.deepEqual(snapshot(s),snapshot(replay));
     assert.deepEqual(s.owners,replay.owners);
   }
   for(const c of s.nations){
     assert.equal(c.areas,s.owners.filter(id=>id===c.id).length);
-    assert.equal(c.turns,c.dead||s.turn);
     assert.equal(c.hp===0,!!c.dead);
-    if(!seed){
-      const xs=trace[c.id],mean=xs.reduce((a,b)=>a+b)/xs.length;
-      assert.ok(Math.abs(c.m2-xs.reduce((a,b)=>a+(b-mean)**2,0))<1e-6);
-      assert.equal(c.danger,xs.filter(h=>h<=20).length);
-    }
   }
   const partial=newStats();
-  accumulate(partial,s,1000);
-  if(s.live)assert.deepEqual(trial(initialCounts,1000,seed),partial);
+  accumulate(partial,s);
+  for(const r of metrics(partial)){
+    const group=s.nations.filter(c=>c.strategy===r.i);
+    assert.equal(r.average,group.reduce((v,c)=>v+c.hp,0)/group.length);
+  }
+  if(s.live){
+    assert.deepEqual(trial(initialCounts,200,seed),partial);
+    assert.deepEqual(recapStats(s).ranked,metrics(partial));
+  }
   mergeStats(stats,partial);
 }
 const rows=metrics(stats);
 assert.equal(rows.reduce((n,r)=>n+r.n,0),5000);
 assert.equal(rows.length,6);
-assert.ok(rows.every(r=>r.rate>=0&&r.rate<=100&&r.life<=1000&&r.risk>=0&&r.risk<=100&&r.volatility>=0));
-console.table(rows.map(r=>({策略:r.name,样本:r.n,生存率:r.rate.toFixed(2)+'%',平均存活:r.life.toFixed(1),国力波动:r.volatility.toFixed(2),濒危频率:r.risk.toFixed(3)+'%'})));
-console.log('通过：接壤、结盟、吞并、停局、敌意记忆、实时与批量一致性、统计复算。100 局中自动结束',ended,'局。');
+assert.ok(rows.every((r,i)=>r.average>=0&&(!i||rows[i-1].average>=r.average)));
+console.table(rows.map(r=>({策略:r.name,样本:r.n,平均国力值:r.average.toFixed(2)})));
+console.log('通过：接壤、结盟、吞并、年限、随机行动、敌意记忆、实时与批量一致性、终局排名。100 局中到期结束',ended,'局。');

@@ -43,7 +43,7 @@ header{height:76px;background:#101a25;border-bottom:1px solid #314050;padding:0 
 .brand h1{font:700 25px/1.1 var(--serif);letter-spacing:5px;color:#fff1d4}
 .brand small{color:#bba77f;font:10px Georgia,serif;display:block;letter-spacing:2.2px;margin-top:5px}
 .controls{gap:5px}
-.round{margin-right:10px;display:flex;align-items:center;gap:9px;color:#acbccb;font-size:13px}
+.round{white-space:nowrap;margin-right:10px;display:flex;align-items:center;gap:9px;color:#acbccb;font-size:13px}
 .round b{font:600 21px Georgia,serif;color:#f5f7fa}
 .live{width:7px;height:7px;border-radius:50%;background:var(--mint);box-shadow:0 0 9px #61deb077}
 .live.paused{background:var(--gold);box-shadow:none}
@@ -87,13 +87,17 @@ aside{min-height:0;background:var(--panel);border-left:1px solid var(--line);dis
 section{padding:20px 21px}
 .sectionHead{margin-bottom:14px}
 .sectionHead .flat{font-size:12px;padding:4px}
-#ending{position:absolute;z-index:2;top:24px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:5px 8px 5px 12px;white-space:nowrap;background:#0b1825ed;border:1px solid #edcc904d;border-radius:9px;pointer-events:none}
-#ending b{font-size:13px;color:var(--gold)}
-#ending small{color:#bdcad6}
+#ending{position:absolute;z-index:2;top:18px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 20px);padding:8px 13px;background:#0b1825f5;border:1px solid #edcc9066;border-radius:10px;box-shadow:0 6px 24px #03081155;pointer-events:none}
+#ending .line{gap:14px;font-size:13px;color:var(--gold)}
 #ending button{pointer-events:auto;font-size:12px;padding:3px 7px;color:var(--gold)}
-@container (max-width:1100px){#ending{left:auto;right:110px;transform:none}}
-@container (max-width:800px){#ending{top:78px;left:50%;right:auto;transform:translateX(-50%)}}
-@media(max-width:900px){#ending{top:60px}}
+.awards{display:grid;grid-template-columns:auto 1fr auto;align-items:baseline;gap:5px 16px;margin:14px 0;font-size:14px}
+.awards span{color:var(--dim)}
+.awards strong{font-weight:600;color:#fff1d4}
+.awards b{text-align:right;color:var(--mint);font-weight:500;white-space:nowrap}
+#ending .awards{font-size:12px;gap:3px 12px;margin:6px 0 0;border-top:1px solid var(--line);padding-top:5px}
+@container (max-width:1100px){#ending{left:auto;right:100px;transform:none}}
+@container (max-width:840px){#ending{top:78px;left:50%;right:auto;transform:translateX(-50%)}}
+@media(max-width:900px){#ending{top:62px}}
 #review{color:var(--gold);font-size:12px;padding:3px}
 #journal .sectionHead{flex-wrap:wrap;gap:4px}
 #recap td,#recap th{padding:6px 4px}
@@ -133,19 +137,84 @@ dialog h2{font-size:20px}
 dialog p{font-size:13px;line-height:1.85;color:#b2c2d1;margin:10px 0}
 dialog h3{font-size:14px;margin:16px 0 5px;color:var(--gold)}
 .footer{gap:10px;border-top:1px solid var(--line);padding-top:16px;margin-top:18px}
-.setting{display:grid;grid-template-columns:1fr 80px 50px;gap:12px;align-items:center;padding:6px 0}
-.setting input{width:100%;padding:5px 8px}
-.setting small{display:block}
-.setting span{text-align:right;color:var(--dim);font-size:13px}
-#gameRules{margin-top:14px;border-top:1px solid var(--line)}
-#gameRules summary{cursor:pointer;padding:14px 0 0;color:var(--gold)}
-#gameRules summary small{float:right}
-#ruleFields{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:10px 16px}
-#ruleFields h3{grid-column:1/-1;margin:6px 0 0}
-#ruleFields label{display:grid;gap:5px;color:#c5d2df;font-size:13px}
-#ruleFields input{width:100%;padding:6px}
-#ruleFields input:invalid{border-color:var(--red)}
-#mix{display:flex;overflow:hidden;border-radius:6px;height:7px;margin:16px 0}
+#settings{width:min(96vw,960px);max-width:96vw;padding:0;overflow:hidden;--inset:24px}
+#settings[open]{display:flex;flex-direction:column}
+#settings>.sectionHead,#settings>.footer{flex:none;margin:0;padding:14px var(--inset)}
+#settings>.sectionHead{border-bottom:1px solid var(--line);gap:10px;flex-wrap:wrap}
+#presets{display:flex;gap:6px;margin-left:auto}
+#presets button{padding:6px 10px;font-size:13px;gap:6px}
+#presets button[aria-pressed=true]{border-color:var(--gold);color:var(--gold);background:#edcc9015}
+#presets button[aria-pressed=true] small{color:inherit}
+.settingsBody{display:grid;grid-template-columns:45% 55%;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.settingsBody>div{min-width:0;padding:18px var(--inset)}
+#gameRules{border-left:1px solid var(--line);background:var(--panel)}
+#settings h3{margin:0;font-size:16px}
+#settings .flat{font-size:13px;padding:4px}
+#settings .flat.gold{color:var(--gold)}
+#settings .flat.gold:hover{color:white}
+#settings input:invalid{border-color:var(--red)}
+#settings input[type=number],#duration{padding:6px;min-width:0;font-size:14px}
+#openingFields,.ruleGrid{display:grid;gap:12px}
+#openingFields{margin-top:12px;grid-template-columns:2fr 3fr}
+#openingFields>*,.ruleGrid label{display:grid;gap:5px;font-size:13px;color:#c5d2df;min-width:0}
+#openingFields input,#duration,.ruleGrid input{width:100%;color:var(--ink)}
+#customYears{flex:1}
+#customYears:not([hidden])+#duration{width:auto}
+#strategyHead,.ruleGroup{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
+#mix{display:flex;overflow:hidden;border-radius:6px;height:7px;margin:10px 0;background:#637181}
+#allocationInfo{font-size:12px;color:var(--dim);gap:6px}
+#remaining{white-space:nowrap;font-weight:600}
+#remaining:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#637181;margin-right:5px}
+.setting{display:grid;grid-template-columns:4em minmax(0,1fr) 56px 3.6em;column-gap:9px;align-items:center;padding:5px 0}
+.setting b{color:var(--color)}
+.setting input[type=range]{width:100%;min-width:0;height:28px;margin:0;padding:0;border:0;background:transparent;accent-color:var(--color);cursor:pointer}
+#settings .setting input[type=number]{width:56px;padding:3px 2px;appearance:textfield}
+.setting input::-webkit-inner-spin-button{-webkit-appearance:none}
+#forgiveRule{padding-top:0}
+#forgiveRule label{font-size:13px;color:var(--color)}
+#forgiveRule .share{text-align:left}
+.setting small{grid-column:1/-1}
+.setting span{text-align:right}
+.setting .share{color:var(--dim);font-size:13px}
+#randomRule{margin-top:12px}
+#randomEnabled{accent-color:var(--gold);width:17px;height:17px;margin:0}
+#randomChance{width:72px}
+#randomChance:disabled{opacity:.45}
+#settings p{font-size:12px;line-height:1.6;margin:4px 0 0;color:var(--dim)}
+.ruleGroup h4{font-size:14px;margin:0}
+.ruleGrid{grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);margin-top:8px}
+#settings .footer{font-size:13px}
+@media(min-width:881px){
+  .ruleGroup h4,.ruleGroup p{display:inline}
+  .ruleGroup h4{margin-right:10px}
+}
+@media(min-width:881px) and (max-height:800px){
+  #settings{max-height:96dvh}
+  #settings>.sectionHead,#settings>.footer{padding-block:9px}
+  .settingsBody>div{padding-block:12px}
+  #strategyHead,.ruleGroup{margin-top:9px;padding-top:9px}
+  .ruleGrid,#randomRule,#openingFields{margin-top:6px}
+  .setting{padding-block:3px}
+}
+@media(max-width:880px){
+  #settings{width:min(94vw,560px);--inset:18px}
+  #presets{order:1;width:100%}
+  #presets button{flex:1;flex-direction:column;gap:0;padding:4px 0}
+  .settingsBody{grid-template-columns:100%}
+  #gameRules{border-left:0;border-top:1px solid var(--line)}
+}
+@media(max-width:480px){
+  #settings{--inset:14px}
+  #settings>.sectionHead,#settings>.footer{padding-block:10px}
+  #settings .flat,.ruleGrid label{font-size:12px}
+  #settings .wrap{gap:6px}
+  .setting{grid-template-columns:1fr auto 4em;padding:6px 0}
+  .setting input[type=range]{grid-column:1/-1;grid-row:2;height:32px}
+  #openingFields,.ruleGrid{gap:8px}
+  #openingFields:has(#customYears:not([hidden])){grid-template-columns:1fr}
+  #settings .footer{flex-wrap:nowrap;font-size:12px}
+  #apply{padding:9px;font-size:13px}
+}
 #experiment{width:min(94vw,810px)}
 #experiment label{display:flex;align-items:center;gap:8px;white-space:nowrap}
 .wrap{flex-wrap:wrap;gap:12px}
@@ -169,7 +238,7 @@ main{display:block;height:auto}#map{height:clamp(410px,72vw,650px)}aside{border-
 }
 @media(max-width:650px){
 aside{display:block}#details{max-height:none}.round{gap:5px;margin-right:3px}.round b{font-size:17px}.controls{gap:3px}.speeds{margin:0 1px}.speeds button{padding:5px 6px}.square{width:32px;height:32px}
-#map{height:clamp(390px,56dvh,520px)}.headActions button span,#compass{display:none}.metric{padding:0 9px;gap:5px}.metric svg{width:14px}.metric b{font-size:15px}.key{gap:4px;font-size:11px}.sample{width:14px}.sample:after{left:4px}#legend{gap:8px}#links{padding-left:8px}dialog{padding:16px}.setting{grid-template-columns:1fr 62px 40px;gap:7px}.setting small{font-size:11px}.footer{flex-wrap:wrap}section{padding:16px}
+#map{height:clamp(390px,56dvh,520px)}.headActions button span,#compass{display:none}.metric{padding:0 9px;gap:5px}.metric svg{width:14px}.metric b{font-size:15px}.key{gap:4px;font-size:11px}.sample{width:14px}.sample:after{left:4px}#legend{gap:8px}#links{padding-left:8px}dialog{padding:16px}.setting{column-gap:6px}.setting small{font-size:11px}.footer{flex-wrap:wrap}section{padding:16px}
 }
 </style>
 </head>
@@ -177,7 +246,7 @@ aside{display:block}#details{max-height:none}.round{gap:5px;margin-right:3px}.ro
 <header>
   <div class="brand"><svg width="44" height="44" viewBox="0 0 48 48" fill="none" stroke="#e6c386"><circle cx="24" cy="24" r="17"/><circle cx="24" cy="24" r="20" stroke-dasharray="1 4.24"/><path d="M10 10L24 18 38 10 30 24 38 38 24 30 10 38 18 24Z" fill="#e6c386" opacity=".48"/><path d="M24 1L29 19 47 24 29 29 24 47 19 29 1 24 19 19Z" fill="#152231"/><path d="M24 1V24L19 19ZM47 24H24L29 19ZM24 47V24L29 29ZM1 24H24L19 29Z" fill="#f5daa0"/></svg><div><h1>想想之列国志</h1><small>ATLAS OF NATIONS</small></div></div>
   <div class="controls">
-    <div class="round"><i id="status" class="live"></i>第 <b id="round">1</b> 回合</div>
+    <div class="round"><i id="status" class="live"></i><b id="round">1 / 200</b> 年</div>
     <button id="play" class="square" title="暂停（空格）"></button>
     <button id="next" class="square" title="单步推进（→）" data-icon="step"></button>
     <div class="speeds" aria-label="模拟速度"><button class="active">1×</button><button>2×</button><button>4×</button><button>8×</button></div>
@@ -191,7 +260,7 @@ aside{display:block}#details{max-height:none}.round{gap:5px;margin-right:3px}.ro
 </header>
 <main>
   <div id="map">
-    <div id="ending" role="status" hidden><b>游戏结束</b><small id="reason"></small><button id="endReview">终局复盘</button></div>
+    <div id="ending" role="status" hidden><div class="line"><b id="reason"></b><button id="endReview">终局复盘</button></div><div id="winners" class="awards"></div></div>
     <div id="viewport">
       <canvas id="world" aria-label="世界地图，点击国家查看详情，滚轮缩放，拖动平移"></canvas>
       <div id="metrics" class="glass">
@@ -229,28 +298,66 @@ aside{display:block}#details{max-height:none}.round{gap:5px;margin-right:3px}.ro
   <div class="sectionHead"><h2 id="recapTitle"></h2><button class="flat" data-close data-icon="close" title="关闭"></button></div>
   <div id="summary"></div>
   <h3>下一次，试试这两个实验</h3>
-  <p><b>多局模拟</b>　保持规则不变，连续模拟 100 局。生存率最高的策略还是同一个吗？</p>
-  <p><b>修改游戏规则</b>　只改一项，比如互市收益。先猜哪种策略会受益，再模拟 100 局，比较各策略的生存率。</p>
+  <p><b>多局模拟</b>　保持规则不变，连续模拟 100 局。平均国力值最高的策略还是同一个吗？</p>
+  <p><b>修改游戏规则</b>　只改一项，比如互市收益。先猜哪种策略会受益，再模拟 100 局，比较各策略的平均国力值。</p>
   <div class="footer"><button id="reviewRules" data-icon="tune">修改游戏规则</button><button id="reviewBatch" class="primary" data-icon="chart">多局模拟</button></div>
 </dialog>
-<dialog id="settings">
-  <div class="sectionHead"><h2>世界设定</h2><button class="flat" data-close data-icon="close" title="关闭"></button></div>
-  <div class="line"><label for="size">国家总数 <small>2 – 100</small></label><input id="size" type="number" min="2" max="100"></div>
-  <div id="mix"></div>
-  <div class="line"><small>各国策略 · 数量与占比</small><div class="row"><button class="flat" id="even">平均分配</button><button class="flat gold" id="balance">按比例配平</button></div></div>
-  <div id="counts"></div>
-  <details id="gameRules">
-    <summary>游戏规则 <small id="ruleStatus"></small></summary>
-    <p>输入 0–100 的整数。损失填正数，填 0 表示不扣国力值。应用后，随机重开和多局模拟均沿用这些规则。</p>
-    <div id="ruleFields"></div>
-    <p>国力值归零必被吞并。双方同时归零时，胜方至少保留 1 点国力值。</p>
-    <button id="resetRules" class="flat gold">恢复默认规则</button>
-  </details>
-  <div class="footer"><span id="sum"></span><button class="primary" id="apply">应用并随机重开</button></div>
+<dialog id="settings" aria-labelledby="settingsTitle">
+  <div class="sectionHead">
+    <div class="row"><h2 id="settingsTitle">世界设定</h2><small id="customWorld" hidden>自定义</small></div>
+    <div id="presets" role="group" aria-label="世界预设"></div>
+    <button class="flat" data-close data-icon="close" title="关闭"></button>
+  </div>
+  <div class="settingsBody">
+    <div>
+      <h3 class="row" data-icon="flag">开局设置</h3>
+      <div id="openingFields">
+        <label><span>国家总数 <small>2–100</small></span><input id="size" type="number" min="2" max="100" required></label>
+        <div>
+          <label for="duration">游戏年限</label>
+          <div class="row">
+            <input id="customYears" type="number" min="1" max="10000" value="10" required aria-label="自定义年数" hidden>
+            <select id="duration"><option value="100">100 年</option><option value="200" selected>200 年</option><option value="500">500 年</option><option value="1000">1000 年</option><option value="0">无限</option><option value="custom">自定义</option></select>
+          </div>
+        </div>
+      </div>
+      <div class="line wrap" id="strategyHead">
+        <h3 class="row" data-icon="chart">策略分配</h3>
+        <div class="row"><button class="flat" id="clearCounts">清空分配</button><button class="flat" id="even">平均分配</button><button class="flat gold" id="balance">恢复本局比例</button></div>
+      </div>
+      <div id="mix" aria-hidden="true"></div>
+      <div class="line wrap" id="allocationInfo">
+        <span id="remaining"></span><span id="allocationHint"></span>
+      </div>
+      <div id="counts"></div>
+      <div class="setting" id="forgiveRule">
+        <label for="forgiveness">原谅概率</label>
+        <input id="forgivenessSlider" type="range" min="0" max="100" step="1" aria-label="原谅概率" aria-describedby="forgivenessHint">
+        <input id="forgiveness" name="forgiveness" type="number" inputmode="numeric" min="0" max="100" required aria-describedby="forgivenessHint">
+        <span class="share">%</span>
+        <small id="forgivenessHint">若对方上次攻击了自己，按此概率示好，否则反击。关闭随机行动后仍有效。</small>
+      </div>
+    </div>
+    <div id="gameRules">
+      <div class="line wrap">
+        <div class="row"><h3 class="row" data-icon="tune">游戏规则</h3><small id="ruleStatus"></small></div>
+        <button id="resetRules" class="flat gold" data-icon="redo">恢复默认规则</button>
+      </div>
+      <div id="randomRule">
+        <div class="line wrap">
+          <label class="row"><input type="checkbox" id="randomEnabled">启用随机行动</label>
+          <label class="row">反转概率 <input id="randomChance" type="number" min="0" max="100" required disabled aria-describedby="randomHint">%</label>
+        </div>
+        <p id="randomHint">每次相遇，双方各自按此概率把示好改为敌对，或把敌对改为示好。</p>
+      </div>
+      <div id="ruleFields"></div>
+    </div>
+  </div>
+  <div class="footer"><span id="sum" role="status"></span><button class="primary" id="apply">应用并随机重开</button></div>
 </dialog>
 <dialog id="countries">
   <div class="sectionHead"><h2>全部国家</h2><button class="flat" data-close data-icon="close" title="关闭"></button></div>
-  <p>按国力值、领地数排序。点击国家可查看外交记录或调整策略。</p>
+  <p>按国力值排序。点击国家可查看外交记录或调整策略。</p>
   <div id="roster" class="scroll"></div>
 </dialog>
 <dialog id="experiment">
@@ -258,24 +365,28 @@ aside{display:block}#details{max-height:none}.round{gap:5px;margin-right:3px}.ro
   <p id="configNote"></p>
   <div class="row wrap">
     <label>模拟局数<input type="number" min="1" max="1000" id="runs" value="100"></label>
-    <label>每局回合<input type="number" min="1" max="10000" id="turns" value="1000"></label>
+    <label>每局年数<input type="number" min="1" max="10000" id="turns" value="200"></label>
     <button id="run" class="primary" data-icon="play">开始模拟</button>
   </div>
   <div id="results" aria-live="polite"></div>
-  <p>生存率为期末仍存续的国家占比。平均存活回合计入被吞并当回合，提前结束时存续者按设定的回合上限计。国力波动和濒危频率只统计实际模拟的回合。国力波动为各国在存活期间回合末国力值的标准差，再按策略取平均。濒危频率为国力值 ≤ 20 的国家回合占该策略总存活国家回合的比例。</p>
-  <p>前两项越高，代表活得越久。后两项越低，代表状态越稳，需结合生存率判断短期出局的影响。</p>
+  <p>每种策略的平均国力值等于所有模拟中该策略的终局国力值总和除以采用该策略的开局国家数。被吞并的国家按 0 点计入。试试改变年限，看看哪种策略更占优势。</p>
 </dialog>
 <dialog id="rules">
   <div class="sectionHead"><h2>观测指南</h2><button class="flat" data-close data-icon="close" title="关闭"></button></div>
   <h3>第一课 · 如果明年还会见面？</h3>
-  <p>你总是示好，邻国却总是敌对。如果你下次也选择敌对，双方各会损失多少国力值？</p>
-  <p>实验会替换当前进度，使用默认规则，在第二年暂停。先看本国纪事，再把本国策略改成「以牙还牙」，按 → 推进一年，看看双方的损失有什么变化。</p>
+  <p>你总是示好，邻国却总是敌对。你要是也选择敌对，自己能少损失多少？邻国还能从进攻中获益吗？</p>
+  <p>实验会替换当前进度，使用默认规则，关闭随机行动，在第二年暂停。先看本国纪事，再把本国策略改成「以牙还牙」，按 → 推进一年，看看双方的国力值变化。</p>
   <button id="lesson" class="primary">重开为两国实验</button>
   <h3>观察列国</h3>
-  <p>每国初始国力值 80，上限 100。点击领土或国名可查看该国与所有存续国的关系、调整策略。点击海面或按 Esc 返回全局。拖动地图平移，滚轮缩放。空格暂停或继续，方向键 → 单步。国名下方显示国力条和策略。悬停可查看具体国力值，选中国家后可查看与其他国家的关系。</p>
+  <p>每国初始国力值 80，没有上限。国力条以当前最强国家为满格。点击领土或国名可查看该国与所有存续国的关系、调整策略。点击海面或按 Esc 返回全局。拖动地图平移，滚轮缩放。空格暂停或继续，方向键 → 单步。国名下方显示国力条和策略。悬停可查看具体国力值，选中国家后可查看与其他国家的关系。</p>
   <h3>外交与记忆</h3>
   <p>首回合约四分之一、之后每回合约十三分之一的存续国发起接触。发起方随机选择一个陆地邻国，无邻国则跳过。各国同时表态，逐对结算。以牙还牙只记对方上一次对自己的行为，即使关系过期也保留记忆。</p>
   <p>只有共用陆地边界的邻国才能接触，隔海或仅角点相接不算。双方互相示好时，若已有同盟则续盟，若处于友好期则结盟，其他情况下建立互市友好关系。只要一方敌对就会交战。</p>
+  <p><b>宽容以待</b>　初次相遇或对方上次示好时，自己也示好。对方上次敌对时，有 <span data-rule="forgiveness"></span>% 的机会原谅对方并示好，否则反击。原谅概率为 0% 时和「以牙还牙」一样，100% 时和「始终友善」一样。</p>
+  <p><b>记仇到底</b>　对从未攻击过自己的邻国示好。只要对方曾对自己敌对过一次，即使后来示好，也会一直反击。各国分别记住每个邻国的实际行动，切换策略后仍保留记忆。</p>
+  <h3>随机行动 · <span id="randomStatus"></span></h3>
+  <p>在「世界设定」启用后，所有国家每次相遇都独立判断是否反转行动，包括采用随机策略的国家。0% 按原策略行动，50% 时示好和敌对机会相等，100% 每次都反着做。外交纪事会标出反转，以牙还牙记住的是对方实际做出的选择。</p>
+  <p>试试看：开启 10% 随机行动，让两个「以牙还牙」的国家相遇。再把一方改成「宽容以待」或「记仇到底」。一次意外进攻后，哪一对更容易恢复和平？</p>
   <h3>行动与国力值</h3>
   <table aria-label="行动与国力值">
     <thead><tr><th>行动</th><th>国力值变化</th></tr></thead>
@@ -283,33 +394,36 @@ aside{display:block}#details{max-height:none}.round{gap:5px;margin-right:3px}.ro
       <tr><td>互市友好</td><td>双方各 +<span data-rule="trade"></span></td></tr>
       <tr><td>缔结同盟</td><td>双方各 +<span data-rule="alliance"></span></td></tr>
       <tr><td>续盟</td><td>双方各 +<span data-rule="renew"></span></td></tr>
-      <tr><td>主动攻击</td><td>发难方 −<span data-rule="attack"></span></td></tr>
-      <tr><td>遭受攻击</td><td>受攻方 −<span data-rule="defend"></span></td></tr>
-      <tr><td>双方交战（互相敌对）</td><td>双方各 −<span data-rule="mutual"></span></td></tr>
+      <tr><td>主动攻击</td><td>发难方 <span data-rule="attack"></span></td></tr>
+      <tr><td>遭受攻击</td><td>受攻方 <span data-rule="defend"></span></td></tr>
+      <tr><td>双方交战（互相敌对）</td><td>双方各 <span data-rule="mutual"></span></td></tr>
       <tr><td>成功吞并</td><td>胜方 +<span data-rule="bonus"></span> 及剩余国力值奖励</td></tr>
     </tbody>
   </table>
   <p>新接触会替换原关系。同盟、友好、交战分别保持 12、7、4 回合，之后回到中立。连线表示最近的关系，国力值变化只在接触时结算。全局中立不画线，选中后以灰色表示中立国。</p>
   <h3>吞并与共存</h3>
-  <p>交战后较弱一方国力值 ≤ <span data-rule="threshold"></span> 时有 <span data-rule="chance"></span>% 概率被吞并，归零必被吞并。平手随机决定强弱。胜方接收全部领地，恢复 <span data-rule="bonus"></span> 点国力值，另加败方战后剩余国力值的 <span data-rule="conversion"></span>%（四舍五入），胜方最终国力值限制在 1 至 100 点。吞并后立即按新边界更新邻国。</p>
-  <p>仅剩一国，或存续国再无可能发起交战时，游戏自动结束。有邻国的国家采取敌对或随机策略，或以牙还牙仍记得某个邻国的敌意，都可能再起战事。结束后仍可查看各国，调整策略使战事重新成为可能后可按继续。</p>
+  <p>交战后较弱一方国力值 ≤ <span data-rule="threshold"></span> 时有 <span data-rule="chance"></span>% 概率被吞并，归零必被吞并。平手随机决定强弱。胜方接收全部领地，恢复 <span data-rule="bonus"></span> 点国力值，另加败方战后剩余国力值的 <span data-rule="conversion"></span>%（四舍五入），胜方至少保留 1 点国力值。吞并后立即按新边界更新邻国。</p>
+  <h3>游戏年限与胜负</h3>
+  <p>在「世界设定」选择年限，默认 200 年。限时局即使天下太平也会继续积累国力值，到期结算。选择「无限」时，所有邻国都不可能再交战就会停局。任何模式下，统一全境都会提前结束。</p>
+  <p>国力值最高的国家获胜。最佳策略按开局分组，比较各组的平均国力值，被吞并的国家计 0 点。领地最多的国家单独列出，按领地块数计算。相同成绩并列。</p>
   <h3>博弈小实验 · 下一次还会见面吗？</h3>
   <p>一回合代表一年。每次相遇，双方都要猜对方会怎么选。假如邻国这次选择敌对，你下次会怎么做？「以牙还牙」会模仿这个邻国上次的选择，对其他邻国仍保留各自的记忆。双方一次次相遇，并根据过去的选择调整行动，这就是重复博弈。</p>
   <h3>第一次相遇 · 收益表</h3>
-  <p>每格先看自己，再看邻国。数字是国力值的变化，未计上限、归零和吞并。遮住一列想想，如果你知道邻国会怎么选，怎样才能保住更多国力值？</p>
+  <p>每格先看自己，再看邻国。数字是国力值的变化，未计归零和吞并。遮住一列想想，如果你知道邻国会怎么选，怎样才能保住更多国力值？</p>
   <table><thead><tr><th>我的选择</th><th>邻国示好</th><th>邻国敌对</th></tr></thead>
-    <tbody><tr><td>示好</td><td>+<span data-rule="trade"></span> / +<span data-rule="trade"></span></td><td>−<span data-rule="defend"></span> / −<span data-rule="attack"></span></td></tr>
-    <tr><td>敌对</td><td>−<span data-rule="attack"></span> / −<span data-rule="defend"></span></td><td>−<span data-rule="mutual"></span> / −<span data-rule="mutual"></span></td></tr></tbody>
+    <tbody><tr><td>示好</td><td>+<span data-rule="trade"></span> / +<span data-rule="trade"></span></td><td><span data-rule="defend"></span> / <span data-rule="attack"></span></td></tr>
+    <tr><td>敌对</td><td><span data-rule="attack"></span> / <span data-rule="defend"></span></td><td><span data-rule="mutual"></span> / <span data-rule="mutual"></span></td></tr></tbody>
   </table>
   <h3>随机实验</h3>
   <p>重开与多局模拟沿用所有国家当前设定的策略数量，包含已被吞并者。新局重新分配位置和策略。模拟采用同一规则，每局独立，不改变当前世界。刷新页面会清空本次进度。</p>
 </dialog>
 <script id="engine">
 "use strict";
-const strategies=['始终友善','始终敌对','以牙还牙','纯随机','偏善随机','偏恶随机'];
-const defaultRules=Object.freeze({trade:1,alliance:3,renew:2,attack:6,defend:10,mutual:8,bonus:10,conversion:50,threshold:20,chance:45});
+const strategies=['始终友善','始终敌对','以牙还牙','纯随机','宽容以待','记仇到底'];
+const defaultRules=Object.freeze({trade:3,alliance:4,renew:3,attack:5,defend:-3,mutual:-1,bonus:10,conversion:50,threshold:20,chance:45,
+  randomEnabled:false,randomChance:10,forgiveness:20});
 const initialCounts=[8,8,8,10,8,8];
-const descriptions=['每次都示好','每次都发起交战','初次示好，此后模仿对方上次行动','示好与敌对各 50%','75% 示好，25% 敌对','25% 示好，75% 敌对'];
+const descriptions=['每次都示好','每次都发起交战','初次示好，此后模仿对方上次行动','示好与敌对各 50%','初次示好，此后模仿对方上次的行动，但可能原谅对方','初次示好，永远反击曾攻击自己的邻国'];
 // Use fictional landscape names. Avoid real polities, historical aliases and political symbols.
 const names=`霜原 云泽 溪岚 赤岩 碧潮 苍岚 星汀 晴沙 暮松 潮谷
 松庭 澄湾 月港 金崖 雾砾 青涟 风屿 寒汀 晴麓 落霞
@@ -341,6 +455,12 @@ function distribute(n,weights){
   const order=counts.map((v,i)=>i).sort((a,b)=>(exact[b]-counts[b])-(exact[a]-counts[a]));
   for(let i=0,left=n-sum(counts);i<left;i++) counts[order[i]]++;
   return counts;
+}
+function allocateStrategy(n,counts,index,value){
+  const next=counts.slice();
+  const available=Math.max(0,n-sum(counts));
+  next[index]=clamp(value,0,counts[index]+available);
+  return next;
 }
 function shuffle(xs,rng){
   for(let i=xs.length-1;i>0;i--){
@@ -446,59 +566,89 @@ function provinceGrid(s){
   }
   return {pixels,shade,data,w,h,N,hit};
 }
-function createWorld(counts,seed,live=false,rules=defaultRules){
+const defaultDuration=200;
+const worldPresets=[
+  {name:'默认世界',counts:initialCounts,duration:defaultDuration,rules:defaultRules},
+  ...[['恩怨分明',0],['偶有误会',1],['误会频发',3]].map(([name,chance])=>({
+    name,counts:[5,5,12,6,17,5],duration:1000,
+    rules:{...defaultRules,defend:-10,mutual:-6,forgiveness:60,randomEnabled:chance>0,randomChance:chance}
+  }))
+];
+function matchingPreset(counts,duration,rules){
+  return worldPresets.find(p=>p.duration===duration&&p.counts.every((n,i)=>n===counts[i])&&
+    Object.keys(defaultRules).every(k=>p.rules[k]===rules[k]));
+}
+function createWorld(counts,seed,live=false,rules=defaultRules,duration=defaultDuration){
   const rng=randomGenerator(seed),n=sum(counts),land=landscape(seed);
   const policies=shuffle(counts.flatMap((k,i)=>Array(k).fill(i)),rng);
   const labels=shuffle(names.slice(),rng);
   const nations=sites(n,land,rng).map((p,i)=>({...p,id:i,name:labels[i],strategy:policies[i],hp:80,
-    neighbors:new Set(),turns:0,mean:0,m2:0,danger:0,areas:1,dead:0,by:-1,history:[80],events:[]}));
-  const s={rules,seed,rng,n,land,live,nations,alive:nations.slice(),turn:0,owners:nations.map(c=>c.id),
-    memory:new Uint8Array(n*n),relations:new Map(),events:[],revision:0,ended:false};
+    neighbors:new Set(),areas:1,dead:0,by:-1,history:[80],events:[]}));
+  const s={rules,duration,seed,rng,n,land,live,nations,openingStrategies:policies,alive:nations.slice(),turn:0,owners:nations.map(c=>c.id),
+    memory:new Uint8Array(n*n),everHostile:new Uint8Array(n*n),relations:new Map(),events:[],revision:0,ended:false};
   const grid=provinceGrid(s);
   if(live){
     s.grid=grid;
-    s.openingStrategies=policies;
     s.conquests=[];
   }
   return s;
 }
 function recapStats(s){
   const largest=Math.max(...s.alive.map(c=>c.areas));
-  const rows=strategies.map((name,i)=>({name,i,total:0,survived:0}));
-  for(const c of s.nations){
-    const row=rows[s.openingStrategies[c.id]];
-    row.total++;
-    if(!c.dead)row.survived++;
-  }
-  const ranked=rows.filter(r=>r.total).sort((a,b)=>b.survived*a.total-a.survived*b.total);
-  const best=ranked.filter(r=>r.survived*ranked[0].total===ranked[0].survived*r.total);
-  const events=s.conquests;
+  const highest=Math.max(...s.alive.map(c=>c.hp));
+  const stats=newStats();
+  accumulate(stats,s);
+  const ranked=metrics(stats);
+  const best=ranked.filter(r=>r.average===ranked[0].average);
+  const events=s.conquests??[];
   const biggest=events.reduce((top,e)=>!top||e.size>top.size?e:top,null);
-  return {largest,leaders:s.alive.filter(c=>c.areas===largest),best,ranked,
+  return {highest,strongest:s.alive.filter(c=>c.hp===highest),
+    largest,leaders:s.alive.filter(c=>c.areas===largest),best,ranked,
     milestones:[...new Set([events[0],biggest,events.at(-1)].filter(Boolean))]};
 }
 function policyCounts(s){const counts=strategies.map(()=>0);for(const c of s.nations)counts[c.strategy]++;return counts}
-function act(strategy,previous,rng){
+function act(strategy,previous,rng,forgiveness=defaultRules.forgiveness,everHostile=false){
   switch(strategy){
     case 0:return 1;
     case 1:return 3;
     case 2:return previous||1;
-    default:return rng() < [0.5,0.75,0.25][strategy-3]?1:3;
+    case 3:return rng()<.5?1:3;
+    case 4:
+      if(previous!==3||forgiveness===100)return 1;
+      return forgiveness>0&&rng()<forgiveness/100?1:3;
+    case 5:return everHostile?3:1;
   }
 }
-// Only neighbors can meet. Peaceful encounters cannot create hostile memories.
+function randomChance(rules){return rules.randomEnabled?rules.randomChance:0}
+function resolveAction(planned,chance,rng){
+  return chance>0&&rng()<chance/100?(planned===1?3:1):planned;
+}
 function canFight(s){
   if(s.alive.length<2)return false;
+  const chance=randomChance(s.rules);
   for(const a of s.alive){
-    if(!a.neighbors.size||a.strategy===0)continue;
-    if(a.strategy!==2)return true;
+    if(!a.neighbors.size)continue;
+    if(chance>0&&chance<100)return true;
+    // A grudge is permanent, so even at 100% reversal we can decide per pair.
+    if(a.strategy===5){
+      for(const b of a.neighbors)if(!!s.everHostile[b.id*s.n+a.id] !== (chance===100))return true;
+      continue;
+    }
+    if(chance===100){
+      // A reversed mirror attacks after receiving a friendly action.
+      if(a.strategy!==1)return true;
+      continue;
+    }
+    if(a.strategy===0||(a.strategy===4&&s.rules.forgiveness===100))continue;
+    if(a.strategy===1||a.strategy===3)return true;
     for(const b of a.neighbors)if(s.memory[b.id*s.n+a.id]===3)return true;
   }
   return false;
 }
 function checkEnd(s){
-  s.ended=!canFight(s);
-  if(s.ended)for(const [key,r] of s.relations)if(r.kind===3)s.relations.delete(key);
+  // In a timed game peaceful neighbors can keep earning until the last year.
+  s.ended=s.alive.length===1||(s.duration?s.turn>=s.duration:!canFight(s));
+  if(s.ended&&!s.duration)for(const [key,r] of s.relations)if(r.kind===3)s.relations.delete(key);
 }
 function mergeBorders(winner,loser){
   winner.neighbors.delete(loser);
@@ -523,25 +673,36 @@ function encounter(s,a,b){
   if(!a.neighbors.has(b))return;
   const ab=a.id*s.n+b.id,ba=b.id*s.n+a.id;
   const lastB=s.memory[ba],lastA=s.memory[ab];
-  const x=act(a.strategy,lastB,s.rng),y=act(b.strategy,lastA,s.rng);
+  const grudgeA=s.everHostile[ba],grudgeB=s.everHostile[ab];
+  const planA=act(a.strategy,lastB,s.rng,s.rules.forgiveness,grudgeA);
+  const planB=act(b.strategy,lastA,s.rng,s.rules.forgiveness,grudgeB);
+  const chance=randomChance(s.rules);
+  const x=resolveAction(planA,chance,s.rng),y=resolveAction(planB,chance,s.rng);
   const war=x===3||y===3;
   const key=Math.min(ab,ba),previous=s.relations.get(key);
   const kind=war?3:previous&&previous.kind!==3?2:1;
   s.memory[ab]=x;s.memory[ba]=y;
+  if(x===3)s.everHostile[ab]=1;
+  if(y===3)s.everHostile[ba]=1;
   const oldA=a.hp,oldB=b.hp,r=s.rules;
   if(kind===3){
-    a.hp=Math.max(0,a.hp-(x===y?r.mutual:x===3?r.attack:r.defend));
-    b.hp=Math.max(0,b.hp-(x===y?r.mutual:y===3?r.attack:r.defend));
+    a.hp=Math.max(0,a.hp+(x===y?r.mutual:x===3?r.attack:r.defend));
+    b.hp=Math.max(0,b.hp+(x===y?r.mutual:y===3?r.attack:r.defend));
   }else{
     const gain=kind===1?r.trade:previous.kind===2?r.renew:r.alliance;
-    a.hp=Math.min(100,a.hp+gain);b.hp=Math.min(100,b.hp+gain);
+    a.hp+=gain;b.hp+=gain;
   }
   s.relations.set(key,{a,b,kind,until:s.turn+durations[kind]});
   if(s.live){
     const event=record(s,kind,a,b,[a.hp-oldA,b.hp-oldB],kind===2&&previous.kind===2);
     event.choices=[x,y];
-    if(a.strategy===2&&lastB)event.mirror=a.id;
-    else if(b.strategy===2&&lastA)event.mirror=b.id;
+    if(x!==planA||y!==planB)event.planned=[planA,planB];
+    if(a.strategy===4&&lastB===3&&planA===1&&x===1)(event.forgave??=[]).push(a.id);
+    if(b.strategy===4&&lastA===3&&planB===1&&y===1)(event.forgave??=[]).push(b.id);
+    if(a.strategy===5&&grudgeA&&x===3)(event.grudge??=[]).push(a.id);
+    if(b.strategy===5&&grudgeB&&y===3)(event.grudge??=[]).push(b.id);
+    if(a.strategy===2&&lastB&&x===planA)event.mirror=a.id;
+    else if(b.strategy===2&&lastA&&y===planB)event.mirror=b.id;
   }
   if(kind!==3||Math.min(a.hp,b.hp)>r.threshold)return;
   const [winner,loser]=a.hp>b.hp||(a.hp===b.hp&&s.rng()<.5)?[a,b]:[b,a];
@@ -551,7 +712,7 @@ function encounter(s,a,b){
   s.alive.splice(s.alive.indexOf(loser),1);
   if(s.live)s.conquests.push({turn:s.turn,winner:winner.name,loser:loser.name,size:loser.areas});
   winner.areas+=loser.areas;loser.areas=0;
-  winner.hp=Math.max(1,Math.min(100,winner.hp+reward));
+  winner.hp=Math.max(1,winner.hp+reward);
   for(let i=0;i<s.n;i++)if(s.owners[i]===loser.id)s.owners[i]=winner.id;
   mergeBorders(winner,loser);
   s.revision++;
@@ -571,39 +732,37 @@ function advance(s){
       if(k--===0){encounter(s,a,b);break}
     }
   }
-  for(const c of s.nations){
+  if(s.live)for(const c of s.nations){
     if(c.dead&&c.dead!==s.turn)continue;
-    c.turns++;
-    const delta=c.hp-c.mean;
-    c.mean+=delta/c.turns;c.m2+=delta*(c.hp-c.mean);
-    if(c.hp<=20)c.danger++;
-    if(s.live){c.history.push(c.hp);if(c.history.length>60)c.history.shift()}
+    c.history.push(c.hp);
+    if(c.history.length>60)c.history.shift();
   }
   checkEnd(s);
 }
-function newStats(){return strategies.map((name,i)=>({name,i,n:0,survivors:0,turns:0,observed:0,sd:0,danger:0}))}
-function accumulate(stats,s,horizon=s.turn){
+function newStats(){return strategies.map((name,i)=>({name,i,n:0,totalHP:0}))}
+function accumulate(stats,s){
+  // Include annexed countries (zero points) in their original strategy group.
   for(const c of s.nations){
-    const row=stats[c.strategy];
-    row.n++;row.survivors+=Number(!c.dead);row.turns+=c.dead||horizon;row.observed+=c.turns;
-    row.sd+=Math.sqrt(c.m2/c.turns);row.danger+=c.danger;
+    const row=stats[s.openingStrategies[c.id]];
+    row.n++;
+    row.totalHP+=c.hp;
   }
 }
 function trial(counts,turns,seed,rules=defaultRules){
-  const world=createWorld(counts,seed,false,rules);
+  const world=createWorld(counts,seed,false,rules,turns);
   while(!world.ended&&world.turn<turns)advance(world);
   const stats=newStats();
-  accumulate(stats,world,turns);
+  accumulate(stats,world);
   return stats;
 }
 function mergeStats(stats,partial){
   for(const r of partial){
-    for(const key of ['n','survivors','turns','observed','sd','danger'])stats[r.i][key]+=r[key];
+    stats[r.i].n+=r.n;
+    stats[r.i].totalHP+=r.totalHP;
   }
 }
 function metrics(stats){
-  return stats.filter(d=>d.n).map(d=>({...d,rate:100*d.survivors/d.n,life:d.turns/d.n,
-    volatility:d.sd/d.n,risk:100*d.danger/d.observed})).sort((a,b)=>b.rate-a.rate||b.life-a.life||a.volatility-b.volatility);
+  return stats.filter(r=>r.n).map(r=>({...r,average:r.totalHP/r.n})).sort((a,b)=>b.average-a.average);
 }
 </script>
 <script id="atlas">
@@ -749,7 +908,7 @@ function draw(time){
     if(focus&&a.id!==selected&&b.id!==selected)continue;
     drawLink(X(a),Y(a),X(b),Y(b),kind,time);
   }
-  const fs=labelSize();
+  const fs=labelSize(),scale=powerScale();
   ctx.textAlign='center';ctx.textBaseline='top';
   for(const c of state.alive){
     const px=X(c),py=Y(c);
@@ -770,7 +929,7 @@ function draw(time){
     const bw=Math.round(size*4.3),bx=Math.round(px-bw/2),by=Math.round(py+size+12);
     ctx.fillStyle='#081423ed';ctx.fillRect(bx-1,by-1,bw+2,5);
     ctx.fillStyle=c.hp<=20?'#ff726b':c.hp<55?'#f4ca76':'#73e4b1';
-    ctx.fillRect(bx,by,Math.max(1,Math.round(bw*c.hp/100)),3);
+    ctx.fillRect(bx,by,Math.max(1,Math.round(bw*c.hp/scale)),3);
     const detailSize=Math.max(10,size-2),strategy=strategies[c.strategy];
     ctx.font='600 '+detailSize+'px "PingFang SC","Microsoft YaHei",sans-serif';
     ctx.fillStyle=r===0?'#aeb8c4':'#dce5ef';
@@ -865,19 +1024,21 @@ function shield(c,size=21){
   const motifs=['M6 6h12v4H6z','M10 3h4v16l-2 1-2-1z','M6 12l6-6 6 6-6 5z','M5 6l13 9-2 3L5 10z','M6 14l6-7 6 7-2 2-4-4-4 4z','M6 8h12v3H6zM10 4h4v14h-4z'];
   return '<svg width="'+size+'" height="'+(size+2)+'" viewBox="0 0 24 24"><path d="M3 3Q12 5 21 3V12Q20 18 12 22 4 18 3 12Z" fill="'+palette[c.color]+'" stroke="#ffefcd99"/><path d="'+motifs[c.id%motifs.length]+'" fill="#fff2cfcc"/></svg>';
 }
+function powerScale(){return Math.max(...state.alive.map(c=>c.hp))}
 function bar(c){
   const color=c.hp<=20?'var(--red)':c.hp<55?'var(--gold)':'var(--mint)';
-  return '<div class="health"><span class="track"><i style="background:'+color+';width:'+c.hp+'%"></i></span><strong style="color:'+color+'">'+c.hp+'</strong></div>';
+  return '<div class="health"><span class="track"><i style="background:'+color+';width:'+(100*c.hp/powerScale())+'%"></i></span><strong style="color:'+color+'">'+c.hp+'</strong></div>';
 }
-function countryRow(c,i){
-  return '<button class="country" data-id="'+c.id+'"><span class="place">'+(i+1)+'</span><span class="row">'+shield(c)+c.name+'</span><small>'+strategies[c.strategy]+'</small>'+(c.dead?'<small style="text-align:right">已被吞并</small>':bar(c))+'</button>';
+function countryRow(c,_,list){
+  const place=list.findIndex(n=>n.hp===c.hp)+1;
+  return '<button class="country" data-id="'+c.id+'"><span class="place">'+place+'</span><span class="row">'+shield(c)+c.name+'</span><small>'+strategies[c.strategy]+'</small>'+(c.dead?'<small style="text-align:right">已被吞并</small>':bar(c))+'</button>';
 }
-function ranked(){return state.nations.slice().sort((a,b)=>b.hp-a.hp||b.areas-a.areas||b.dead-a.dead)}
+function ranked(){return state.nations.slice().sort((a,b)=>b.hp-a.hp)}
 function countryLink(id){return '<button data-id="'+id+'">'+state.nations[id].name+'</button>'}
 const era=turn=>'列国纪元'+turn+'年';
+const signed=n=>n>0?'+'+n:''+n;
 function renderEvent(e){
   const {kind,a,b,detail}=e;
-  const signed=n=>n>0?'+'+n:''+n;
   const title=['','互市友好',e.renewal?'续盟':'缔结同盟','爆发冲突'][kind];
   const style='style="color:'+relColors[kind]+'"';
   let text=countryLink(a);
@@ -886,6 +1047,11 @@ function renderEvent(e){
   else{
     text+=' 与 '+countryLink(b)+' <span '+style+'>'+title+'</span>';
     text+='<br><small>国力值 · '+e.choices.map((choice,i)=>actions[choice]+' '+signed(detail[i])).join(' / ')+'</small>';
+    if(e.planned)e.planned.forEach((plan,i)=>{
+      if(plan!==e.choices[i])text+='<br><small class="gold">随机行动 · '+state.nations[i?b:a].name+'从'+actions[plan]+'改为'+actions[e.choices[i]]+'</small>';
+    });
+    for(const id of e.forgave||[])text+='<br><small class="positive">'+state.nations[id].name+'原谅了对方上次的攻击，选择示好。</small>';
+    for(const id of e.grudge||[])text+='<br><small class="gold">'+state.nations[id].name+'记得对方曾经攻击过自己，选择反击。</small>';
     if(e.mirror!==undefined){
       const other=e.mirror===a?b:a;
       text+='<br><small class="gold">'+state.nations[e.mirror].name+'模仿了'+state.nations[other].name+'上次对它的选择。</small>';
@@ -928,11 +1094,13 @@ function selectCountry(id){
 }
 function updateDetails(){
   const c=state.nations[selected];
-  $('strategy').disabled=!!c.dead;$('strategy').title=descriptions[c.strategy];
-  $('area').textContent=c.dead?era(c.dead)+'灭亡':c.areas+' 块领地 · 存续 '+c.turns+' 回合';
+  $('strategy').disabled=!!c.dead||(state.ended&&!!state.duration);$('strategy').title=descriptions[c.strategy];
+  $('area').textContent=c.dead?era(c.dead)+'灭亡':c.areas+' 块领地 · 存续 '+state.turn+' 年';
   $('hp').innerHTML=bar(c);
-  const line=c.history.map((v,i)=>i*260/(c.history.length-1)+','+(52-v*.49)).join(' ');
-  $('history').innerHTML='<title>最近 '+c.history.length+' 次国力值记录</title><path d="M0 42H260" stroke="#ff797463" stroke-dasharray="3 4"/><polygon points="0,55 '+line+' 260,55" fill="#62d7b31a"/><polyline points="'+line+'" stroke-width="1.7" stroke="#62d7b3" fill="none"/>';
+  const peak=Math.max(...c.history);
+  const y=hp=>52-hp*49/peak;
+  const line=c.history.map((v,i)=>i*260/Math.max(1,c.history.length-1)+','+y(v)).join(' ');
+  $('history').innerHTML='<title>最近 '+c.history.length+' 次国力值记录</title><path d="M0 '+y(20)+'H260" stroke="#ff797463" stroke-dasharray="3 4"/><polygon points="0,55 '+line+' 260,55" fill="#62d7b31a"/><polyline points="'+line+'" stroke-width="1.7" stroke="#62d7b3" fill="none"/>';
   $('relationsTitle').textContent=c.dead?'已被 '+state.nations[c.by].name+' 吞并':'外交关系';
   $('relationNote').textContent=c.dead?'':'接壤 '+c.neighbors.size+' 国 · 我方 / 对方';
   const pairs=c.dead?[]:state.alive.filter(b=>b!==c).map(b=>({b,k:relation(c.id,b.id)?.kind||0})).sort((a,b)=>b.k-a.k);
@@ -942,7 +1110,8 @@ function updateDetails(){
   }).join('');
 }
 function updateUI(reset=false){
-  $('round').textContent=state.turn;$('alive').textContent=state.alive.length;$('total').textContent='/ '+state.n;
+  $('round').textContent=state.turn+(state.duration?' / '+state.duration:'');
+  $('alive').textContent=state.alive.length;$('total').textContent='/ '+state.n;
   const relations=[...state.relations.values()];
   $('allies').textContent=relations.filter(r=>r.kind===2).length;
   $('wars').textContent=relations.filter(r=>r.kind===3).length;
@@ -970,7 +1139,11 @@ function schedule(){
   clearInterval(timer);
   if(state.ended)running=false;
   $('ending').hidden=!state.ended;
-  $('reason').textContent=state.alive.length===1?state.alive[0].name+'统一全境':state.alive.length+' 国和平共存';
+  if(state.ended){
+    const reason=state.alive.length===1?'统一全境':state.duration?'游戏结束':'和平共存';
+    $('reason').textContent=era(state.turn)+' · '+reason;
+    $('winners').innerHTML=awards(recapStats(state),true);
+  }
   $('play').disabled=$('next').disabled=state.ended;
   if(running&&!document.querySelector('dialog[open]'))timer=setInterval(tick,1800/speed);
   $('play').innerHTML=icon(running?'pause':'play');
@@ -985,22 +1158,32 @@ function showWorld(world,focus=-1,until=1){
   setZoom(1);running=focus<0;
   selectCountry(focus);schedule();
 }
-function restart(counts,rules=state?.rules ?? defaultRules){
-  const world=createWorld(counts,Math.floor(Math.random()*4294967296),true,rules);
+function restart(counts,rules=state?.rules ?? defaultRules,duration=state?.duration ?? defaultDuration){
+  const world=createWorld(counts,Math.floor(Math.random()*4294967296),true,rules,duration);
   showWorld(world);
 }
+function formatAverage(n){return Number(n.toFixed(2))}
+function awards(report,compact=false){
+  const {highest,strongest,best,largest,leaders}=report;
+  function namesOf(list,unit){
+    if(unit==='国'&&list.length===state.n&&list.length>2)return '各国并列';
+    if(compact&&list.length>2)return list[0].name+'等 '+list.length+unit+'并列';
+    return list.map(r=>r.name).join('、')+(list.length>1?'（并列）':'');
+  }
+  const row=(label,items,unit,value)=>'<span>'+label+'</span><strong>'+namesOf(items,unit)+'</strong><b>'+value+'</b>';
+  return row('最强国家',strongest,'国',highest+' 点')+
+    row('最佳策略',best,'种策略','平均 '+formatAverage(best[0].average)+' 点')+
+    row('领地最多',leaders,'国',largest+' 块');
+}
 function review(){
-  const {largest,leaders,best,ranked,milestones}=recapStats(state);
+  const report=recapStats(state);
+  const {ranked,milestones}=report;
   $('recapTitle').textContent=(state.ended?'终局复盘':'本局复盘')+' · '+era(state.turn);
-  const leader=largest===1?'各国各有一块领地':leaders.map(c=>c.name).join('、')+' 领地最多（'+largest+' 块）';
-  const top=best.length===ranked.length&&best.length>1?'各组生存率相同':
-    best.map(r=>r.name).join('、')+(best.length>1?' 并列第一':'');
-  $('summary').innerHTML='<p>共 '+state.turn+' 回合 · 存续 '+state.alive.length+' / '+state.n+' 国 · '+leader+'</p>'+
-    '<h3>开局策略 · 生存率最高</h3><b>'+top+'</b>'+
-    '<table><thead><tr><th>开局策略</th><th>存续 / 初始</th><th>生存率</th></tr></thead><tbody>'+
-    ranked.map(r=>'<tr><td>'+r.name+'</td><td>'+r.survived+' / '+r.total+'</td><td>'+Number((100*r.survived/r.total).toFixed(1))+'%</td></tr>').join('')+
+  $('summary').innerHTML='<div class="awards">'+awards(report)+'</div>'+
+    '<table><thead><tr><th>开局策略</th><th>国家数</th><th>平均国力值</th></tr></thead><tbody>'+
+    ranked.map(r=>'<tr><td>'+r.name+'</td><td>'+r.n+'</td><td>'+formatAverage(r.average)+'</td></tr>').join('')+
     '</tbody></table><p>'+(state.edited?'本局中途改过策略，仍按开局分组。':'')+
-    '1 国中存活 1 国和 10 国中存活 10 国都是 100%。哪组更有说服力？</p>'+
+    '被吞并的国家按 0 点计入平均值。领地最多的国家，国力值也最高吗？</p>'+
     '<h3>领地转折</h3><p>'+(milestones.map(e=>era(e.turn)+' · '+e.winner+' 吞并 '+e.loser+'，获得 '+e.size+' 块领地').join('<br>')||'尚未发生吞并。')+'</p>';
   openDialog('recap');
   $('recap').scrollTop=0;
@@ -1012,7 +1195,6 @@ $('reviewBatch').onclick=()=>{
 };
 $('reviewRules').onclick=()=>{
   $('recap').close();
-  $('gameRules').open=true;
   $('setup').click();
   $('gameRules').scrollIntoView({block:'start'});
 };
@@ -1047,56 +1229,163 @@ $('lesson').onclick=()=>{
   showWorld(world,world.nations.find(c=>c.strategy===0).id,2);
 };
 $('help').onclick=()=>{
-  document.querySelectorAll('#rules [data-rule]').forEach(el=>el.textContent=state.rules[el.dataset.rule]);
+  document.querySelectorAll('#rules [data-rule]').forEach(el=>{
+    const key=el.dataset.rule;
+    el.textContent=combatKeys.includes(key)?signed(state.rules[key]):state.rules[key];
+  });
+  $('randomStatus').textContent=randomStatus(state.rules);
   openDialog('rules');
 };
 $('all').onclick=()=>{$('roster').innerHTML=ranked().map(countryRow).join('');openDialog('countries');$('roster').scrollTop=0};
 const mixColors=['#60c8a7','#ed827c','#b8a1e1','#d9ba76','#83b883','#c88662'];
-$('counts').innerHTML=strategies.map((name,i)=>'<label class="setting"><div><b style="color:'+mixColors[i]+'">'+name+'</b><small>'+descriptions[i]+'</small></div><input type="number" min="0" max="100" aria-label="'+name+'数量"><span></span></label>').join('');
-const countFields=[...$('counts').querySelectorAll('input')];
-function readCounts(){return countFields.map(f=>+f.value)}
-function validSize(){return $('size').value!==''&&$('size').validity.valid}
+$('counts').innerHTML=strategies.map((name,i)=>
+  '<div class="setting" style="--color:'+mixColors[i]+'"><b>'+name+'</b>'+
+  '<input type="range" min="0" step="1" aria-label="'+name+'国家数">'+
+  '<input type="number" inputmode="numeric" min="0" required aria-label="'+name+'国家数">'+
+  '<span class="share"></span><small>'+descriptions[i]+'</small></div>'
+).join('');
+const countRows=[...$('counts').children].map(row=>({
+  row,slider:row.querySelector('input[type=range]'),number:row.querySelector('input[type=number]'),share:row.querySelector('.share')
+}));
+const forgivingIndex=strategies.indexOf('宽容以待');
+$('forgiveRule').style.setProperty('--color',mixColors[forgivingIndex]);
+countRows[forgivingIndex].row.after($('forgiveRule'));
+let draftCounts;
 const ruleGroups=[
-  ['外交 · 国力收益',{trade:'互市',alliance:'缔结同盟',renew:'续盟'}],
-  ['战争 · 国力损失',{attack:'主动攻击（对方友善）',defend:'遭受攻击（己方友善）',mutual:'双方敌对（各扣）'}],
-  ['吞并',{bonus:'基础奖励',conversion:'剩余国力值转化率 (%)',threshold:'吞并国力阈值',chance:'吞并成功概率 (%)'}]
+  ['合作收益','互相示好时，双方各自增加的国力值（0–100 点）。',{trade:'互市友好',alliance:'缔结同盟',renew:'续盟'}],
+  ['交战得失','国力值变化（−100 至 100 点），正数增加，负数扣除。',{attack:'主动攻击',defend:'遭受攻击',mutual:'互攻时各方'}],
+  ['吞并条件','战后弱国的国力值 ≤ 门槛时可能被吞并，归零必被吞并。',{threshold:'国力值门槛（点）',chance:'吞并概率（%）'}],
+  ['吞并奖励','胜方除基础奖励外，还按比例获得败方剩余的国力值。',{bonus:'基础奖励（点）',conversion:'转化比例（%）'}]
 ];
-$('ruleFields').innerHTML=ruleGroups.map(([group,labels])=>
-  '<h3>'+group+'</h3>'+Object.entries(labels).map(([key,label])=>
-    '<label>'+label+'<input name="'+key+'" type="number" min="0" max="100" required></label>'
-  ).join('')).join('');
-const ruleInputs=[...$('ruleFields').querySelectorAll('input')];
-function readRules(){return Object.fromEntries(ruleInputs.map(f=>[f.name,f.valueAsNumber]))}
+const combatKeys=['attack','defend','mutual'];
+$('ruleFields').innerHTML=ruleGroups.map(([group,hint,labels])=>
+  '<div class="ruleGroup"><h4>'+group+'</h4><p>'+hint+'</p><div class="ruleGrid">'+
+  Object.entries(labels).map(([key,label])=>
+    '<label>'+label+'<input name="'+key+'" type="number" min="'+(combatKeys.includes(key)?-100:0)+'" max="100" required></label>'
+  ).join('')+'</div></div>').join('');
+const ruleInputs=[...$('settings').querySelectorAll('input[name]')];
+function readRules(){
+  const rules=Object.fromEntries(ruleInputs.map(f=>[f.name,f.valueAsNumber]));
+  rules.randomEnabled=$('randomEnabled').checked;
+  rules.randomChance=$('randomChance').valueAsNumber;
+  return rules;
+}
+function randomStatus(rules){return rules.randomEnabled?'反转概率 '+rules.randomChance+'%':'已关闭'}
 function ruleMode(rules){return Object.keys(defaultRules).every(k=>rules[k]===defaultRules[k])?'默认':'自定义'}
+function draftDuration(){return $('duration').value==='custom'?+$('customYears').value:+$('duration').value}
+const presetButtons=worldPresets.map(p=>{
+  const button=document.createElement('button');
+  button.textContent=p.name;
+  if(p.rules!==defaultRules){
+    const label=document.createElement('small');
+    label.textContent='反转 '+p.rules.randomChance+'%';
+    button.append(label);
+  }
+  button.onclick=()=>fillWorld(p);
+  $('presets').append(button);
+  return button;
+});
 function fillRules(rules){
   for(const f of ruleInputs)f.value=rules[f.name];
+  $('randomEnabled').checked=rules.randomEnabled;
+  $('randomChance').value=rules.randomChance;
   checkSettings();
 }
 $('resetRules').onclick=()=>fillRules(defaultRules);
-$('ruleFields').oninput=checkSettings;
+$('gameRules').oninput=$('forgiveness').oninput=checkSettings;
+$('forgivenessSlider').oninput=()=>{
+  $('forgiveness').value=$('forgivenessSlider').value;
+  checkSettings();
+};
 function checkSettings(){
-  const n=+$('size').value,counts=readCounts(),total=sum(counts);
-  const valid=validSize()&&countFields.every(f=>f.value!==''&&f.validity.valid);
-  $('sum').textContent=valid?'已分配 '+total+' / '+n+' 国':'请输入范围内的整数';
-  $('sum').className=valid&&total===n?'positive':'negative';
-  const rulesValid=ruleInputs.every(f=>f.validity.valid);
-  $('ruleStatus').textContent=rulesValid?ruleMode(readRules()):'请输入 0–100 的整数';
-  $('apply').disabled=!valid||total!==n||!rulesValid;
-  $('balance').disabled=!valid;$('even').disabled=!validSize();
-  countFields.forEach((f,i)=>f.nextElementSibling.textContent=valid?(counts[i]*100/n).toFixed(1)+'%':'—');
-  $('mix').innerHTML=counts.map((count,i)=>'<i style="flex:'+Math.max(0,count)+';background:'+mixColors[i]+'"></i>').join('');
+  const n=+$('size').value,total=sum(draftCounts);
+  const sizeValid=$('size').validity.valid;
+  if($('forgiveness').validity.valid){
+    $('forgivenessSlider').value=$('forgiveness').value;
+    $('forgivenessSlider').setAttribute('aria-valuetext',$('forgiveness').value+'%');
+  }
+  const chance=$('randomChance');
+  if(!$('randomEnabled').checked&&!chance.validity.valid)chance.value=defaultRules.randomChance;
+  chance.disabled=!$('randomEnabled').checked;
+  const custom=$('duration').value==='custom';
+  $('customYears').hidden=!custom;
+  const yearsValid=!custom||$('customYears').validity.valid;
+  const invalidRule=$('settings').querySelector('#gameRules input:invalid,#forgiveness:invalid');
+  const invalidCount=countRows.some(({number})=>!number.validity.valid);
+  let message='已分配 '+total+' / '+n+' 国';
+  if(!sizeValid)message='国家总数请填 2–100 的整数';
+  else if(!yearsValid)message='年数请填 1–10000 的整数';
+  else if(invalidCount)message='策略国家数请填非负整数';
+  else if(invalidRule)message=invalidRule.labels[0].textContent.trim()+' 请填 '+invalidRule.min+' 至 '+invalidRule.max+' 的整数';
+  else if(total>n)message='超出 '+(total-n)+' 国，请减少分配';
+  else if(total<n)message='还有 '+(n-total)+' 国未分配';
+  $('apply').disabled=!sizeValid||invalidCount||total!==n||!!invalidRule||!yearsValid;
+  const rules=readRules();
+  const preset=$('apply').disabled?null:matchingPreset(draftCounts,draftDuration(),rules);
+  presetButtons.forEach((button,i)=>button.setAttribute('aria-pressed',worldPresets[i]===preset));
+  $('customWorld').hidden=!!preset;
+  $('ruleStatus').textContent=invalidRule?'输入有误':preset?.name??ruleMode(rules);
+  $('sum').textContent=message;
+  $('sum').className=!$('apply').disabled?'positive':sizeValid&&yearsValid&&!invalidCount&&!invalidRule&&total<n?'gold':'negative';
+  $('balance').disabled=$('even').disabled=$('clearCounts').disabled=!sizeValid;
+  const remaining=n-total;
+  $('remaining').textContent=!sizeValid?'未分配 —':remaining<0?'超出 '+(-remaining)+' 国':'未分配 '+remaining+' 国';
+  $('remaining').className=!sizeValid?'':remaining<0?'negative':remaining>0?'gold':'';
+  $('allocationHint').textContent=!sizeValid?'':remaining>0?'拖动滑块或输入国家数。':
+    remaining<0?'请减少分配或增加国家总数。':'先减少一种策略，再增加另一种。';
+  countRows.forEach(({slider,number,share},i)=>{
+    slider.disabled=number.disabled=!sizeValid;
+    const count=draftCounts[i];
+    slider.max=sizeValid?Math.max(n,count):100;
+    slider.value=count;
+    share.textContent=sizeValid?(count*100/n).toFixed(1)+'%':'—';
+    slider.setAttribute('aria-valuetext',count+' 国，占比 '+share.textContent);
+  });
+  $('mix').innerHTML=sizeValid?draftCounts.map((count,i)=>'<i style="width:'+(100*count/n)+'%;background:'+mixColors[i]+'"></i>').join(''):'';
 }
-function fillCounts(counts){countFields.forEach((f,i)=>f.value=counts[i]);checkSettings()}
-$('setup').onclick=()=>{$('size').value=state.n;fillRules(state.rules);fillCounts(policyCounts(state));openDialog('settings')};
+function fillCounts(counts){
+  draftCounts=counts;
+  countRows.forEach(({number},i)=>number.value=counts[i]);
+  checkSettings();
+}
+countRows.forEach(({slider,number},i)=>{
+  // Retain the original limit while typing several digits after reducing the world size.
+  let beforeEdit;
+  number.onfocus=()=>beforeEdit=draftCounts;
+  slider.oninput=number.oninput=({target})=>{
+    if(!target.validity.valid)return checkSettings();
+    const counts=target===number&&beforeEdit?beforeEdit:draftCounts;
+    draftCounts=allocateStrategy(+$('size').value,counts,i,target.valueAsNumber);
+    if(number.valueAsNumber!==draftCounts[i])number.value=draftCounts[i];
+    checkSettings();
+  };
+  number.onblur=()=>{
+    if(!number.validity.valid){number.value=draftCounts[i];checkSettings()}
+  };
+});
+function fillWorld({counts,duration,rules}){
+  $('size').value=sum(counts);
+  $('duration').value=String(duration);
+  if(!$('duration').value){$('duration').value='custom';$('customYears').value=duration}
+  fillCounts(counts.slice());
+  fillRules(rules);
+  $('settings').querySelector('.settingsBody').scrollTop=0;
+}
+$('setup').onclick=()=>{
+  fillWorld({counts:policyCounts(state),duration:state.duration,rules:state.rules});
+  openDialog('settings');
+};
+$('duration').onchange=$('customYears').oninput=checkSettings;
 $('size').oninput=checkSettings;
-$('counts').oninput=checkSettings;
-$('balance').onclick=()=>fillCounts(distribute(+$('size').value,readCounts()));
+$('clearCounts').onclick=()=>fillCounts(strategies.map(()=>0));
+$('balance').onclick=()=>fillCounts(distribute(+$('size').value,policyCounts(state)));
 $('even').onclick=()=>fillCounts(distribute(+$('size').value,strategies.map(()=>1)));
-$('apply').onclick=()=>{$('settings').close();restart(readCounts(),readRules())};
+$('apply').onclick=()=>{
+  $('settings').close();restart(draftCounts,readRules(),draftDuration());
+};
 function resultsTable(rows,runs,turns){
-  const best=key=>Math.min(...rows.map(row=>row[key]));
-  return '<p>已完成 '+runs+' 局，每局最多 '+turns+' 回合，按生存率排序</p><table><thead><tr><th>策略</th><th>样本数</th><th>生存率</th><th>平均存活回合</th><th>国力波动</th><th>濒危频率</th></tr></thead><tbody>'+
-    rows.map(r=>'<tr><td style="color:'+mixColors[r.i]+'">'+r.name+'</td><td>'+r.n+'</td><td class="positive">'+r.rate.toFixed(2)+'%<span class="track"><i style="width:'+r.rate+'%;background:var(--mint)"></i></span></td><td>'+r.life.toFixed(1)+'</td><td class="'+(r.volatility===best('volatility')?'gold':'')+'">'+r.volatility.toFixed(2)+'</td><td class="'+(r.risk===best('risk')?'gold':'')+'">'+r.risk.toFixed(3)+'%</td></tr>').join('')+'</tbody></table>';
+  return '<p>已完成 '+runs+' 局，每局最多 '+turns+' 年，按平均国力值排序</p><table><thead><tr><th>策略</th><th>样本数</th><th>平均国力值</th></tr></thead><tbody>'+
+    rows.map(r=>'<tr><td style="color:'+mixColors[r.i]+'">'+r.name+'</td><td>'+r.n+'</td><td class="positive">'+formatAverage(r.average)+'<span class="track"><i style="width:'+(100*r.average/rows[0].average)+'%;background:var(--mint)"></i></span></td></tr>').join('')+'</tbody></table>';
 }
 let batchJob=0,previousMix='';
 const workers=[];
@@ -1107,17 +1396,19 @@ function stopBatch(){
 }
 $('experiment').onclose=()=>{stopBatch();schedule()};
 $('batch').onclick=()=>{
-  const counts=policyCounts(state),mix=JSON.stringify([counts,state.rules]);
-  $('configNote').textContent='每局 '+state.n+' 国，沿用当前策略数量与'+ruleMode(state.rules)+'规则，随机重排位置与策略。当前世界暂停，关闭窗口后恢复。';
+  const counts=policyCounts(state),mix=JSON.stringify([counts,state.rules,state.duration]);
+  if(mix!==previousMix)$('turns').value=state.duration||defaultDuration;
+  const preset=matchingPreset(counts,state.duration,state.rules);
+  $('configNote').textContent='每局 '+state.n+' 国，沿用当前策略数量与'+(preset?'「'+preset.name+'」':ruleMode(state.rules))+'规则，随机重排位置与策略。随机行动 · '+randomStatus(state.rules)+'，宽容以待 · 原谅概率 '+state.rules.forgiveness+'%。当前世界暂停，关闭窗口后恢复。';
   if(mix!==previousMix||!$('results').querySelector('table')){
-    $('results').innerHTML='<div class="empty">点击「开始模拟」比较各策略的生存时间和稳定性。</div>';
+    $('results').innerHTML='<div class="empty">点击「开始模拟」比较各策略的平均国力值。</div>';
   }
   previousMix=mix;openDialog('experiment');
 };
 $('run').onclick=()=>{
   const runs=+$('runs').value,turns=+$('turns').value;
   if(!runs||!turns||!$('runs').checkValidity()||!$('turns').checkValidity()){
-    $('results').textContent='请输入 1 – 1000 的整数局数与 1 – 10000 的整数回合数。';return;
+    $('results').textContent='请输入 1 – 1000 的整数局数与 1 – 10000 的整数年数。';return;
   }
   const token=++batchJob,counts=policyCounts(state),stats=newStats();
   let done=0;
