@@ -18,6 +18,63 @@ const {createWorld,advance,encounter,act,distribute,allocateStrategy,policyCount
   new Function(scripts.engine+';return {createWorld,advance,encounter,act,distribute,allocateStrategy,policyCounts,newStats,accumulate,metrics,canFight,checkEnd,initialCounts,strategies,trial,mergeStats,recapStats}')();
 assert.deepEqual(strategies,['始终友善','始终敌对','以牙还牙','纯随机','宽容以待','记仇到底']);
 assert.deepEqual(initialCounts,[8,8,8,10,8,8]);
+// Exercise map placement without a DOM. The boxes cover the full animation,
+// not just the first frame, and use the same dimensions as the canvas labels.
+const {countryLabel,planScenes}=new Function(scripts.engine+scripts.motion+';return {countryLabel,planScenes}')();
+{
+  const nations=[[70,180],[280,180],[500,180],[735,180]].map(([x,y],id)=>({id,x,y,name:'测试'}));
+  const trade={turn:2,kind:1,a:0,b:1,choices:[1,1]};
+  const alliance={...trade,kind:2,a:2,b:3};
+  const attack={...trade,kind:3,choices:[3,1]};
+  const s={turn:2,nations,n:4,events:[trade,alliance]};
+  const atlas={crossings:(a,b)=>[{x:(nations[a].x+nations[b].x)/2,y:155}]};
+  const layout=(speed=1,focus=-1,links=true,reduced=false,extra=[])=>{
+    const labels=nations.filter(c=>!c.dead).map(c=>countryLabel(c,c.x,c.y,c.id===focus?18:14)).concat(extra);
+    const scenes=planScenes(s,atlas,labels,c=>c.x,c=>c.y,800,400,speed,focus,links,reduced);
+    const reserved=[];
+    for(const l of labels){
+      // Independently check the name, bar and strategy, including their outlines.
+      assert.ok(l.box.top<=l.py+6&&l.box.bottom>=l.by+6+l.detailSize+3);
+      assert.ok(l.box.left<=l.bx-1&&l.box.right>=l.bx+l.bw+1);
+      assert.ok(l.box.left<=l.px-l.detailSize*2-2&&l.box.right>=l.px+l.detailSize*2+2);
+      reserved.push(l.box);
+    }
+    for(const sc of scenes)for(const r of [sc.box,sc.captionBox].filter(Boolean)){
+      assert.ok(r.left>=0&&r.top>=0&&r.right<=800&&r.bottom<=400);
+      assert.ok(reserved.every(b=>r.left>=b.right||r.right<=b.left||r.top>=b.bottom||r.bottom<=b.top));
+      reserved.push(r);
+    }
+    return scenes;
+  };
+  assert.deepEqual(layout().map(sc=>sc.e),[trade,alliance]);
+  assert.ok(layout().every(sc=>!sc.pulse));
+  assert.equal(layout(2).length,1);
+  assert.deepEqual(layout(1,3).map(sc=>sc.e),[alliance]);
+  for(const speed of [4,8])assert.equal(layout(speed)[0].pulse,true);
+  assert.equal(layout(1,-1,false).length,0);
+  assert.equal(layout(1,-1,true,true).length,0);
+  s.events=[{...alliance,renewal:true},trade];
+  assert.equal(layout().find(sc=>sc.e.renewal).pulse,true);
+  s.events=[attack,trade,{...alliance,turn:1}];
+  assert.deepEqual(layout().map(sc=>sc.e),[attack]);
+  const crowded=[100,145,190].map(y=>countryLabel({},175,y,18));
+  assert.equal(layout(1,-1,true,false,crowded).length,0);
+  s.events=[attack,alliance];
+  assert.equal(layout(2,-1,true,false,crowded)[0].e,alliance);
+  nations[2].x=200;nations[3].x=365;
+  assert.equal(layout().length,1);
+  nations[2].x=500;nations[3].x=735;
+  nations[1].dead=2;
+  s.events=[{...trade,kind:4},attack];
+  const [flag]=layout();
+  assert.ok(!flag.pulse&&flag.captionBox);
+  assert.equal(layout(1,-1,true,true)[0].pulse,true);
+  const above=countryLabel({},280,82,18);
+  const [shifted]=layout(1,-1,true,false,[above]);
+  assert.ok(shifted.captionBox&&shifted.captionBox.top>180);
+  const [noRoom]=layout(1,-1,true,false,[above,countryLabel({},280,207,18)]);
+  assert.ok(!noRoom.captionBox&&!noRoom.pulse);
+}
 const {worldPresets,matchingPreset,defaultRules}=new Function(scripts.engine+';return {worldPresets,matchingPreset,defaultRules}')();
 assert.deepEqual(worldPresets.map(p=>p.name),['默认世界','恩怨分明','偶有误会','误会频发']);
 assert.equal(matchingPreset(initialCounts,200,defaultRules),worldPresets[0]);
@@ -151,8 +208,9 @@ const student=lesson.nations.find(c=>c.strategy===0);
 advance(lesson);advance(lesson);
 student.strategy=2;
 advance(lesson);
-assert.deepEqual(student.history,[80,77,74,73]);
-assert.deepEqual(lesson.nations.find(c=>c!==student).history,[80,85,90,89]);
+assert.deepEqual(lesson.events[0].detail,[-2,-2]);
+assert.deepEqual(student.history,[80,77,74,72]);
+assert.deepEqual(lesson.nations.find(c=>c!==student).history,[80,85,90,88]);
 assert.deepEqual(recapStats(lesson).ranked.map(r=>r.i),[1,0]);
 
 // A reversal is independent for each side. Tit-for-tat sees the actual choice.
@@ -305,16 +363,16 @@ assert.equal(peace.memory[mirror.id*2+other.id],3);
 assert.ok(peace.ended);assert.equal(peace.relations.size,0);
 other.strategy=2;checkEnd(peace);advance(peace);advance(peace);
 assert.ok(!peace.ended); // Two mirrors can take turns retaliating.
-// Reward uses post-combat HP before annexation clears it. Mutual attacks cost 1.
+// Reward uses post-combat HP before annexation clears it.
 for(const [remaining,reward] of [[0,10],[5,13],[10,15],[15,18],[20,20]]){
   const battle=createWorld([0,2,0,0,0,0],2,true);
   battle.turn=1;
   battle.rng=()=>0;
   const [winner,loser]=battle.alive;
-  loser.hp=remaining+1;
+  loser.hp=remaining-battle.rules.mutual;
   encounter(battle,winner,loser);
   assert.equal(loser.dead,1);
-  assert.equal(winner.hp,80-1+reward);
+  assert.equal(winner.hp,80+battle.rules.mutual+reward);
 }
 const custom={...lesson.rules,trade:4,alliance:5,renew:6,attack:-2,defend:-7,mutual:-100,bonus:0,conversion:25,threshold:40,chance:100};
 const testWorld=createWorld([2,0,0,0,0,0],2,true,custom);
