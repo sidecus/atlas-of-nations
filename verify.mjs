@@ -103,17 +103,38 @@ const {countryLabel,planScenes}=new Function(scripts.engine+scripts.motion+';ret
   frame(207);
   assert.deepEqual(lines,[]);
 }
-const {worldPresets,matchingPreset,defaultRules}=new Function(scripts.engine+';return {worldPresets,matchingPreset,defaultRules}')();
-assert.deepEqual(worldPresets.map(p=>p.name),['默认世界','恩怨分明','偶有误会','误会频发']);
-assert.equal(matchingPreset(initialCounts,200,defaultRules),worldPresets[0]);
+const {worldPresets,matchingPreset,defaultRules,defaultWorld}=new Function(scripts.engine+';return {worldPresets,matchingPreset,defaultRules,defaultWorld}')();
+assert.deepEqual(worldPresets.map(p=>p.name),['恩怨分明','偶有误会','误会频发']);
+assert.equal(matchingPreset(initialCounts,200,defaultRules),undefined);
+assert.deepEqual(defaultWorld,{counts:initialCounts,duration:200,rules:defaultRules});
+assert.match(html,/id="resetSettings"[^>]*>恢复默认设定<\/button>/);
+assert.doesNotMatch(html,/默认世界|恢复默认规则/);
 for(const [i,chance] of [0,1,3].entries()){
-  const preset=worldPresets[i+1];
+  const preset=worldPresets[i];
   const counts=[5,5,12,6,17,5];
   const rules={...defaultRules,defend:-10,mutual:-6,forgiveness:60,randomEnabled:chance>0,randomChance:chance};
   assert.equal(matchingPreset(counts,1000,rules),preset);
   assert.equal(matchingPreset(initialCounts,1000,rules),undefined);
   assert.equal(matchingPreset(counts,200,rules),undefined);
   assert.equal(matchingPreset(counts,1000,{...rules,mutual:-5}),undefined);
+}
+// The shared preset buttons must leave all other simulation inputs untouched.
+{
+  const fields={presets:{append(){}},experiment:{open:true},randomEnabled:{},randomChance:{}};
+  const worldDrafts=[];
+  const handlers=scripts.interface.slice(scripts.interface.indexOf('const presetButtons='),
+    scripts.interface.indexOf("$('gameRules').oninput"));
+  const buttons=new Function('$','document','worldPresets','fillWorld','checkSettings',handlers+';return presetButtons')(
+    id=>fields[id],{createElement:()=>({append(){}})},worldPresets,p=>worldDrafts.push(p),()=>{});
+  for(const [i,chance] of [0,1,3].entries()){
+    buttons[i].onclick();
+    assert.equal(fields.randomEnabled.checked,chance>0);
+    assert.equal(fields.randomChance.value,chance);
+  }
+  assert.deepEqual(worldDrafts,[]);
+  fields.experiment.open=false;
+  buttons[2].onclick();
+  assert.deepEqual(worldDrafts,[worldPresets[2]]);
 }
 assert.deepEqual(distribute(20,[2,3,0,0,0,0]),[8,12,0,0,0,0]);
 // A strategy can spend only its own count and the unassigned pool.
@@ -148,11 +169,11 @@ assert.match(recap,/修改游戏规则/);
 assert.match(recap,/多局模拟/);
 const experiment=html.match(/<dialog id="experiment"[\s\S]*?<\/dialog>/)[0];
 assert.match(experiment,/id="batchSetup"[^>]*>模拟设定<\/button>\s*<button id="run"/);
-const {worldChanges,runChanges,trialSeeds,resultsTable}=new Function('mixColors','formatAverage','signed',
-  scripts.engine+scripts.comparison+';return {worldChanges,runChanges,trialSeeds,resultsTable}'
+const {worldChanges,runChanges,trialSeeds,recordResult,resultsTable}=new Function('mixColors','formatAverage','signed',
+  scripts.engine+scripts.comparison+';return {worldChanges,runChanges,trialSeeds,recordResult,resultsTable}'
 )([],n=>Number(n.toFixed(2)),n=>n>0?'+'+n:String(n));
 {
-  const base={...worldPresets[0],turns:200,runs:10,seed:0};
+  const base={...defaultWorld,turns:200,runs:10,seed:0};
   const controls={...base,turns:300,runs:12,seed:23};
   assert.deepEqual(worldChanges(base,controls),[]);
   assert.equal(runChanges(base,controls).length,3);
@@ -176,21 +197,40 @@ const {worldChanges,runChanges,trialSeeds,resultsTable}=new Function('mixColors'
   assert.deepEqual(positions(a),positions(b));
   assert.deepEqual(a.openingStrategies,b.openingStrategies);
   const row=(i,average)=>({i,average,n:10});
-  const table=resultsTable({...base,rows:[row(1,20),row(0,9),row(3,5)]},
-    {...base,rows:[row(0,12),row(1,10),row(2,7)]});
-  assert.match(table,/始终敌对.*?\+10<\/td>/);
-  assert.match(table,/始终友善.*?-3<\/td>/);
-  assert.match(table,/以牙还牙<\/td><td>0<\/td><td>7<\/td>.*?—/);
-  assert.match(table,/纯随机<\/td><td>10<\/td><td>—/);
+  const history=[];
+  const order=table=>Array.from(table.matchAll(/<tr><td[^>]*>([^<]+)/g),m=>strategies.indexOf(m[1]));
+  const averages=table=>Array.from(table.matchAll(/<strong>([^<]+)<\/strong>/g),m=>m[1]);
+  recordResult(history,base,[row(0,12),row(1,10),row(2,7)]);
+  assert.deepEqual(order(resultsTable(history)),[0,1,2]);
+  assert.match(resultsTable(history),/初始设定/);
+  recordResult(history,enabled,[row(1,20),row(0,9),row(3,5)]);
+  const table=resultsTable(history);
+  assert.match(table,/始终敌对.*?\+10<\/small>/);
+  assert.match(table,/始终友善.*?-3<\/small>/);
+  assert.match(table,/以牙还牙<small>样本 0<\/small>/);
+  assert.deepEqual(averages(table),['10','20','12','9','—','5','7','—']);
+  recordResult(history,{...enabled,turns:300},[row(2,30),row(0,20),row(1,10)]);
+  assert.deepEqual(order(resultsTable(history)),[2,0,1,3]);
+  assert.deepEqual(order(resultsTable(history,0)),[0,1,2,3]);
+  assert.deepEqual(order(resultsTable(history,1)),[1,0,3,2]);
+  assert.deepEqual(averages(resultsTable(history,1)),['10','20','10','12','9','20','—','5','—','7','—','30']);
+  assert.match(resultsTable(history,1),/aria-sort="descending"><button data-run="1"/);
+  recordResult(history,{...enabled,turns:300},[row(0,0)]);
+  assert.deepEqual(history.map(r=>r.number),[2,3,4]);
+  assert.match(resultsTable(history,0),/第2次 ↓<small>反转概率 关闭 → 10%/);
+  recordResult(history,controls,[row(0,0)]);
+  assert.match(resultsTable(history),/与第 4 次相比.*反转概率 10% → 关闭.*模拟局数 10 → 12.*随机种子 0 → 23/);
+  assert.match(resultsTable(history),/设定相同/);
+  assert.doesNotMatch(resultsTable(history),/NaN|Infinity/);
 }
 // Exercise the real apply/close handlers with a paused world and no browser.
 {
-  const elements={},restarts=[];
+  const elements={},restarts=[],drafts=[];
   const $=id=>elements[id]??={validity:{valid:true},close(){this.open=false;this.onclose?.()}};
   const state={duration:200,rules:defaultRules,nations:initialCounts.flatMap((n,strategy)=>Array(n).fill({strategy}))};
   const handlers=scripts.interface.slice(scripts.interface.indexOf('function currentWorldSettings('),
     scripts.interface.indexOf('new ResizeObserver('));
-  const apply=new Function('$','state','restart',scripts.engine+scripts.comparison+handlers+`
+  const apply=new Function('$','state','restart','fillWorld',scripts.engine+scripts.comparison+handlers+`
     function openDialog(id){$(id).open=true}
     function schedule(){}
     function checkSettings(){}
@@ -200,12 +240,16 @@ const {worldChanges,runChanges,trialSeeds,resultsTable}=new Function('mixColors'
     let rules;
     function readRules(){return rules}
     return next=>{rules=next;$('apply').onclick()};
-  `)($,state,(...args)=>restarts.push(args));
+  `)($,state,(...args)=>restarts.push(args),draft=>drafts.push(draft));
   const changed={...defaultRules,trade:7};
   $('batch').onclick();
   $('runs').value=4;
   $('turns').value=17;
   $('batchSeed').valueAsNumber=0;
+  $('resetSettings').onclick();
+  assert.deepEqual(drafts,[defaultWorld]);
+  assert.equal($('batchSeed').valueAsNumber,0);
+  assert.deepEqual(restarts,[]);
   apply(changed);
   assert.equal($('restartNote').hidden,false);
   assert.equal($('turns').value,17);

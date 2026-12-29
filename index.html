@@ -186,6 +186,7 @@ dialog h3{font-size:14px;margin:16px 0 5px;color:var(--gold)}
 .ruleGroup h4{font-size:14px;margin:0}
 .ruleGrid{grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);margin-top:8px}
 #settings .footer{font-size:13px}
+#sum{margin-left:auto}
 @media(min-width:881px){
   .ruleGroup h4,.ruleGroup p{display:inline}
   .ruleGroup h4{margin-right:10px}
@@ -214,7 +215,8 @@ dialog h3{font-size:14px;margin:16px 0 5px;color:var(--gold)}
   .setting input[type=range]{grid-column:1/-1;grid-row:2;height:32px}
   #openingFields,.ruleGrid{gap:8px}
   #openingFields:has(#customYears:not([hidden])){grid-template-columns:1fr}
-  #settings .footer{flex-wrap:nowrap;font-size:12px}
+  #settings .footer{flex-wrap:wrap;font-size:12px;row-gap:5px}
+  #sum{order:-1;width:100%}
   #apply{padding:9px;font-size:13px}
 }
 #experiment{width:min(94vw,810px)}
@@ -223,17 +225,31 @@ dialog h3{font-size:14px;margin:16px 0 5px;color:var(--gold)}
 #experiment .seedRow{margin-top:8px;gap:4px 10px}
 #newMaps{font-size:13px;color:var(--gold)}
 #restartNote{color:var(--gold);border-left:2px solid currentColor;padding-left:10px}
-#results{border-top:1px solid var(--line)}
-#results .comparison{color:var(--gold)}
+#results{border-top:1px solid var(--line);min-height:180px;margin-top:14px;overflow:auto}
+#results table{table-layout:fixed}
+#results th:first-child{width:105px}
+#results th:not(:first-child){padding:0}
+#results th button{display:block;width:100%;text-align:right;padding:9px;border-color:transparent;color:var(--ink)}
+#results th small{white-space:normal;text-wrap:balance}
+#results th button:hover,#results th button:focus-visible{border-color:var(--gold);outline-offset:-2px}
+#results small{display:block}
+#results th[aria-sort],#results td.selected{background:#62d7b30c}
+#results th[aria-sort] button,#results td.selected strong{color:var(--mint)}
+#results th[aria-sort] small,#results .comparison{color:var(--gold)}
+#results td{padding:7px 9px;vertical-align:baseline}
+#results td strong{font-size:15px;font-weight:500}
+#results td .track i{background:var(--mint)}
 @media(max-width:720px){
   #experiment .batchActions{width:100%}
   #experiment .batchActions button,#experiment label{flex:1}
   #experiment input{flex:1;width:50px;min-width:0;padding-inline:2px}
   #experiment label{font-size:13px;gap:4px}
-  #results td,#results th{padding:9px 3px;font-size:12px}
+  #results td,#results th,#results th button{padding:7px 3px;font-size:12px}
+  #results th:first-child{width:68px}
+  #results td strong{font-size:13px}
+  #results small{font-size:11px}
 }
 .wrap{flex-wrap:wrap;gap:12px}
-#results{min-height:180px;margin-top:14px;overflow:auto}
 table{border-collapse:collapse;width:100%;text-align:right;white-space:nowrap;font-size:13px}
 td,th{padding:11px 6px;border-bottom:1px solid var(--line)}
 th{font-weight:500;color:var(--dim)}
@@ -319,7 +335,7 @@ aside{display:block}#details{max-height:none}.round{gap:5px;margin-right:3px}.ro
 </dialog>
 <dialog id="settings" aria-labelledby="settingsTitle">
   <div class="sectionHead">
-    <div class="row"><h2 id="settingsTitle">世界设定</h2><small id="customWorld" hidden>自定义</small></div>
+    <div class="row"><h2 id="settingsTitle">世界设定</h2><small id="customWorld" hidden>自定义</small><small id="presetHint" hidden>预设只调整随机行动</small></div>
     <div id="presets" role="group" aria-label="世界预设"></div>
     <button class="flat" data-close data-icon="close" title="关闭"></button>
   </div>
@@ -358,10 +374,7 @@ aside{display:block}#details{max-height:none}.round{gap:5px;margin-right:3px}.ro
       </div>
     </div>
     <div id="gameRules">
-      <div class="line wrap">
-        <div class="row"><h3 class="row" data-icon="tune">游戏规则</h3><small id="ruleStatus"></small></div>
-        <button id="resetRules" class="flat gold" data-icon="redo">恢复默认规则</button>
-      </div>
+      <div class="row"><h3 class="row" data-icon="tune">游戏规则</h3><small id="ruleStatus"></small></div>
       <div id="randomRule">
         <div class="line wrap">
           <label class="row"><input type="checkbox" id="randomEnabled">启用随机行动</label>
@@ -372,7 +385,11 @@ aside{display:block}#details{max-height:none}.round{gap:5px;margin-right:3px}.ro
       <div id="ruleFields"></div>
     </div>
   </div>
-  <div class="footer"><span id="sum" role="status"></span><button class="primary" id="apply">应用并随机重开</button></div>
+  <div class="footer">
+    <button id="resetSettings" class="flat gold" data-icon="redo">恢复默认设定</button>
+    <span id="sum" role="status"></span>
+    <button class="primary" id="apply">应用并随机重开</button>
+  </div>
 </dialog>
 <dialog id="countries">
   <div class="sectionHead"><h2>全部国家</h2><button class="flat" data-close data-icon="close" title="关闭"></button></div>
@@ -601,16 +618,17 @@ function provinceGrid(s){
   return {pixels,shade,data,w,h,N,hit};
 }
 const defaultDuration=200;
-const worldPresets=[
-  {name:'默认世界',counts:initialCounts,duration:defaultDuration,rules:defaultRules},
-  ...[['恩怨分明',0],['偶有误会',1],['误会频发',3]].map(([name,chance])=>({
-    name,counts:[5,5,12,6,17,5],duration:1000,
-    rules:{...defaultRules,defend:-10,mutual:-6,forgiveness:60,randomEnabled:chance>0,randomChance:chance}
-  }))
-];
+const defaultWorld={counts:initialCounts,duration:defaultDuration,rules:defaultRules};
+const worldPresets=[['恩怨分明',0],['偶有误会',1],['误会频发',3]].map(([name,chance])=>({
+  name,counts:[5,5,12,6,17,5],duration:1000,
+  rules:{...defaultRules,defend:-10,mutual:-6,forgiveness:60,randomEnabled:chance>0,randomChance:chance}
+}));
+function matchesWorld(world,counts,duration,rules){
+  return world.duration===duration&&world.counts.every((n,i)=>n===counts[i])&&
+    Object.keys(defaultRules).every(k=>world.rules[k]===rules[k]);
+}
 function matchingPreset(counts,duration,rules){
-  return worldPresets.find(p=>p.duration===duration&&p.counts.every((n,i)=>n===counts[i])&&
-    Object.keys(defaultRules).every(k=>p.rules[k]===rules[k]));
+  return worldPresets.find(p=>matchesWorld(p,counts,duration,rules));
 }
 function createWorld(counts,seed,live=false,rules=defaultRules,duration=defaultDuration){
   const rng=randomGenerator(seed),n=sum(counts),land=landscape(seed);
@@ -1304,28 +1322,44 @@ function trialSeeds(seed,runs){
   const rng=randomGenerator(seed);
   return Array.from({length:runs},()=>Math.floor(rng()*4294967296));
 }
-function resultsTable(current,previous){
-  const {rows,runs,turns}=current;
-  let summary='<p>最近完成 '+runs+' 局，每局最多 '+turns+' 年 · 种子 '+current.seed+' · 按平均国力值排序</p>';
-  if(previous){
-    const changes=runChanges(previous,current);
-    summary+='<p class="comparison">本次变化　'+(changes.join(' · ')||'设定与开局均相同')+'</p>';
-  }
-  const header=previous?'<th>本次样本</th><th>上次平均</th><th>本次平均</th><th>变化</th>':'<th>样本数</th><th>平均国力值</th>';
-  // Match by strategy, even if rankings change or one run has no samples.
-  const order=rows.map(r=>r.i);
-  for(const r of previous?.rows||[])if(!order.includes(r.i))order.push(r.i);
-  const body=order.map(i=>{
-    const now=rows.find(r=>r.i===i),old=previous?.rows.find(r=>r.i===i);
-    const delta=now&&old?formatAverage(now.average-old.average):null;
-    const color=delta>0?'positive':delta<0?'negative':'';
-    const bar=now?'<span class="track"><i style="width:'+(100*now.average/rows[0].average)+'%;background:var(--mint)"></i></span>':'';
-    return '<tr><td style="color:'+mixColors[i]+'">'+strategies[i]+'</td><td>'+(now?.n??0)+'</td>'+
-      (previous?'<td>'+(old?formatAverage(old.average):'—')+'</td>':'')+
-      '<td class="positive">'+(now?formatAverage(now.average):'—')+bar+'</td>'+
-      (previous?'<td class="'+color+'">'+(delta===null?'—':signed(delta))+'</td>':'')+'</tr>';
+function recordResult(history,config,rows){
+  const previous=history.at(-1);
+  // Keep the changes even after the preceding run drops out of the table.
+  const changes=previous?runChanges(previous,config):[];
+  const main=changes[0]?.startsWith('随机种子')?'更换种子':changes[0];
+  const label=main?(main+(changes.length>1?' 等':'')):(previous?'设定相同':'初始设定');
+  history.push({...config,rows,number:(previous?.number??0)+1,changes,label});
+  if(history.length>3)history.shift();
+}
+function resultsTable(history,selected=history.length-1){
+  const current=history[selected];
+  const headers=history.map(({number,label},index)=>{
+    const active=index===selected;
+    return '<th scope="col"'+(active?' aria-sort="descending"':'')+'><button data-run="'+index+'">'+
+      '第'+number+'次'+(active?' ↓':'')+'<small>'+label+'</small></button></th>';
   }).join('');
-  return summary+'<table><thead><tr><th>策略</th>'+header+'</tr></thead><tbody>'+body+'</tbody></table>';
+  // metrics already ranks each run. Put strategies missing from the selected run last.
+  const order=new Set(current.rows.map(r=>r.i));
+  for(const run of history)for(const row of run.rows)order.add(row.i);
+  const body=[...order].map(i=>{
+    const rows=history.map(run=>run.rows.find(r=>r.i===i));
+    const cells=rows.map((row,index)=>{
+      const active=index===selected;
+      const old=rows[index-1];
+      const delta=row&&old?formatAverage(row.average-old.average):null;
+      const color=delta>0?'positive':delta<0?'negative':'';
+      const change=index?'<small class="'+color+'">'+(delta===null?'—':signed(delta))+'</small>':'';
+      const width=active&&row?100*row.average/(current.rows[0].average||1):0;
+      const bar=active&&row?'<span class="track"><i style="width:'+width+'%"></i></span>':'';
+      return '<td'+(active?' class="selected"':'')+'><strong>'+(row?formatAverage(row.average):'—')+'</strong>'+change+bar+'</td>';
+    }).join('');
+    return '<tr><td style="color:'+mixColors[i]+'">'+strategies[i]+'<small>样本 '+(rows[selected]?.n??0)+'</small></td>'+cells+'</tr>';
+  }).join('');
+  const hint=history.length>1?' · 点击列标题排序，小字为相邻两次之差':'';
+  const details=current.changes.length&&current.label!==current.changes[0]?
+    '<p class="comparison">与第 '+(current.number-1)+' 次相比　'+current.changes.join(' · ')+'</p>':'';
+  return '<p>平均国力值'+hint+'</p><table><thead><tr><th>策略<small>第 '+current.number+' 次</small></th>'+headers+
+    '</tr></thead><tbody>'+body+'</tbody></table><p>第 '+current.number+' 次 · '+current.runs+' 局，每局最多 '+current.turns+' 年 · 种子 '+current.seed+'</p>'+details;
 }
 </script>
 <script id="interface">
@@ -1597,22 +1631,22 @@ function draftDuration(){return $('duration').value==='custom'?+$('customYears')
 const presetButtons=worldPresets.map(p=>{
   const button=document.createElement('button');
   button.textContent=p.name;
-  if(p.rules!==defaultRules){
-    const label=document.createElement('small');
-    label.textContent='反转 '+p.rules.randomChance+'%';
-    button.append(label);
-  }
-  button.onclick=()=>fillWorld(p);
+  const label=document.createElement('small');
+  label.textContent='反转 '+p.rules.randomChance+'%';
+  button.append(label);
+  button.onclick=()=>$('experiment').open?fillRandomAction(p.rules):fillWorld(p);
   $('presets').append(button);
   return button;
 });
 function fillRules(rules){
   for(const f of ruleInputs)f.value=rules[f.name];
+  fillRandomAction(rules);
+}
+function fillRandomAction(rules){
   $('randomEnabled').checked=rules.randomEnabled;
   $('randomChance').value=rules.randomChance;
   checkSettings();
 }
-$('resetRules').onclick=()=>fillRules(defaultRules);
 $('gameRules').oninput=$('forgiveness').oninput=checkSettings;
 function checkSettings(){
   const n=+$('size').value,total=sum(draftCounts);
@@ -1637,8 +1671,11 @@ function checkSettings(){
   $('apply').disabled=!sizeValid||invalidCount||total!==n||!!invalidRule||!yearsValid||!seedValid;
   const rules=readRules();
   const preset=$('apply').disabled?null:matchingPreset(draftCounts,draftDuration(),rules);
-  presetButtons.forEach((button,i)=>button.setAttribute('aria-pressed',worldPresets[i]===preset));
-  $('customWorld').hidden=!!preset;
+  const simulation=$('experiment').open;
+  const selected=simulation?worldPresets.find(({rules:p})=>
+    p.randomEnabled===rules.randomEnabled&&p.randomChance===rules.randomChance):preset;
+  presetButtons.forEach((button,i)=>button.setAttribute('aria-pressed',worldPresets[i]===selected));
+  $('customWorld').hidden=simulation||!!preset||(!$('apply').disabled&&matchesWorld(defaultWorld,draftCounts,draftDuration(),rules));
   $('ruleStatus').textContent=invalidRule?'输入有误':preset?.name??ruleMode(rules);
   $('sum').textContent=message;
   $('sum').className=!$('apply').disabled?'positive':sizeValid&&yearsValid&&seedValid&&!invalidCount&&!invalidRule&&total<n?'gold':'negative';
@@ -1691,6 +1728,8 @@ function currentWorldSettings(){
 }
 function openSettings(simulation){
   $('settingsTitle').textContent=simulation?'模拟设定':'世界设定';
+  $('presetHint').hidden=!simulation;
+  $('presets').setAttribute('aria-label',simulation?'随机行动预设':'世界预设');
   $('apply').textContent=simulation?'应用设定':'应用并随机重开';
   $('seedField').hidden=$('batchSeed').disabled=!simulation;
   if(simulation)$('batchSeed').value=batchConfig.seed;
@@ -1699,6 +1738,7 @@ function openSettings(simulation){
 }
 $('setup').onclick=()=>openSettings(false);
 $('batchSetup').onclick=()=>openSettings(true);
+$('resetSettings').onclick=()=>fillWorld(defaultWorld);
 $('duration').onchange=$('customYears').oninput=$('batchSeed').oninput=checkSettings;
 $('size').oninput=checkSettings;
 $('clearCounts').onclick=()=>fillCounts(strategies.map(()=>0));
@@ -1714,7 +1754,15 @@ $('apply').onclick=()=>{
   batchConfig=next;
   refreshBatch();
 };
-let batchJob=0,batchConfig,lastResult;
+let batchJob=0,batchConfig;
+const batchHistory=[];
+$('results').onclick=e=>{
+  const button=e.target.closest('button[data-run]');
+  if(!button)return;
+  const index=Number(button.dataset.run);
+  $('results').innerHTML=resultsTable(batchHistory,index);
+  $('results').querySelector('[data-run="'+index+'"]').focus({preventScroll:true});
+};
 const workers=[];
 function stopBatch(){
   for(const w of workers)w.terminate();
@@ -1735,6 +1783,7 @@ function refreshBatch(){
   $('configNote').textContent='每局 '+sum(counts)+' 国 · '+(preset?preset.name:ruleMode(rules)+'规则')+
     ' · 随机行动 '+randomStatus(rules)+' · 原谅概率 '+rules.forgiveness+'%';
   $('restartNote').hidden=!worldChanges(currentWorldSettings(),batchConfig).length;
+  const lastResult=batchHistory.at(-1);
   const sameMaps=lastResult&&lastResult.seed===seed&&sum(lastResult.counts)===sum(counts);
   $('seedNote').textContent='随机种子 '+seed+' · '+(!lastResult?'连续模拟沿用同一组地图':sameMaps?'沿用上次地图':'使用新地图');
   const next=batchInputs();
@@ -1778,9 +1827,8 @@ $('run').onclick=()=>{
     const done=runs-pending.size;
     $('progress').value=done;$('progressText').textContent='已完成 '+done+' / '+runs+' 局 · 关闭窗口可中止';
     if(!pending.size){
-      const result={...config,rows:metrics(stats)};
-      $('results').innerHTML=resultsTable(result,lastResult);
-      lastResult=result;
+      recordResult(batchHistory,config,metrics(stats));
+      $('results').innerHTML=resultsTable(batchHistory);
       stopBatch();
       refreshBatch();
     }
