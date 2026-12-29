@@ -68,12 +68,40 @@ const {countryLabel,planScenes}=new Function(scripts.engine+scripts.motion+';ret
   s.events=[{...trade,kind:4},attack];
   const [flag]=layout();
   assert.ok(!flag.pulse&&flag.captionBox);
+  assert.equal(flag.link,undefined);
   assert.equal(layout(1,-1,true,true)[0].pulse,true);
   const above=countryLabel({},280,82,18);
   const [shifted]=layout(1,-1,true,false,[above]);
   assert.ok(shifted.captionBox&&shifted.captionBox.top>180);
   const [noRoom]=layout(1,-1,true,false,[above,countryLabel({},280,207,18)]);
   assert.ok(!noRoom.captionBox&&!noRoom.pulse);
+}
+// Pause on a trade. At 8× the last frame can fall within the 32 ms draw throttle.
+{
+  const noop=()=>{};
+  const lines=[];
+  const ctx=new Proxy({
+    fillRect(x,y){if(x===0&&y===0)lines.length=0},
+    quadraticCurveTo(){lines.push(this.globalAlpha)}
+  },{get:(obj,key)=>obj[key]??noop});
+  const document={getElementById:()=>({getContext:()=>ctx}),hidden:false};
+  const window={innerWidth:1200,matchMedia:()=>({matches:false,addEventListener:noop})};
+  const renderer=scripts.atlas.slice(0,scripts.atlas.indexOf('function locate('));
+  const frame=new Function('document','window','requestAnimationFrame',scripts.engine+scripts.motion+renderer+`
+    const speed=8,powerScale=()=>80;
+    vw=1200;vh=880;sceneStart=0;
+    const a={id:0,x:300,y:400,hp:80},b={id:1,x:900,y:400,hp:80};
+    state={n:2,turn:1,nations:[a,b],alive:[a,b],events:[{turn:1,kind:1,a:0,b:1}],
+      relations:new Map([[1,{a,b,kind:1}]])};
+    atlas={crossings:()=>[]};
+    return animate;
+  `)(document,window,noop);
+  frame(100);
+  assert.deepEqual(lines,[1]);
+  frame(190);
+  assert.ok(lines.length===1&&lines[0]>0&&lines[0]<1);
+  frame(207);
+  assert.deepEqual(lines,[]);
 }
 const {worldPresets,matchingPreset,defaultRules}=new Function(scripts.engine+';return {worldPresets,matchingPreset,defaultRules}')();
 assert.deepEqual(worldPresets.map(p=>p.name),['默认世界','恩怨分明','偶有误会','误会频发']);
@@ -118,6 +146,79 @@ assert.match(html,/列国纪元/);
 const recap=html.match(/<dialog id="recap"[\s\S]*?<\/dialog>/)[0];
 assert.match(recap,/修改游戏规则/);
 assert.match(recap,/多局模拟/);
+const experiment=html.match(/<dialog id="experiment"[\s\S]*?<\/dialog>/)[0];
+assert.match(experiment,/id="batchSetup"[^>]*>模拟设定<\/button>\s*<button id="run"/);
+const {worldChanges,runChanges,trialSeeds,resultsTable}=new Function('mixColors','formatAverage','signed',
+  scripts.engine+scripts.comparison+';return {worldChanges,runChanges,trialSeeds,resultsTable}'
+)([],n=>Number(n.toFixed(2)),n=>n>0?'+'+n:String(n));
+{
+  const base={...worldPresets[0],turns:200,runs:10,seed:0};
+  const controls={...base,turns:300,runs:12,seed:23};
+  assert.deepEqual(worldChanges(base,controls),[]);
+  assert.equal(runChanges(base,controls).length,3);
+  const reversed=Object.fromEntries(Object.entries(defaultRules).reverse());
+  assert.deepEqual(worldChanges(base,{...base,counts:base.counts.slice(),rules:reversed}),[]);
+  for(const key of Object.keys(defaultRules)){
+    const rules={...defaultRules,[key]:key==='randomEnabled'?true:defaultRules[key]+1};
+    assert.equal(worldChanges(base,{...base,rules}).length,key==='randomChance'?0:1,key);
+  }
+  const enabled={...base,rules:{...defaultRules,randomEnabled:true}};
+  assert.deepEqual(worldChanges(enabled,{...enabled,rules:{...enabled.rules,randomChance:5}}),['反转概率 10% → 5%']);
+  assert.ok(worldChanges(base,{...base,duration:0}).length);
+  const mix=[7,9,8,10,8,8];
+  assert.equal(worldChanges(base,{...base,counts:mix}).length,2);
+  const seeds=trialSeeds(0,3);
+  assert.deepEqual(seeds,trialSeeds(0,6).slice(0,3));
+  assert.notDeepEqual(seeds,trialSeeds(4294967295,3));
+  const positions=w=>w.nations.map(c=>[c.x,c.y]);
+  const a=createWorld(initialCounts,seeds[0]),b=createWorld(initialCounts,seeds[0],false,enabled.rules);
+  assert.deepEqual(positions(a),positions(createWorld(mix,seeds[0])));
+  assert.deepEqual(positions(a),positions(b));
+  assert.deepEqual(a.openingStrategies,b.openingStrategies);
+  const row=(i,average)=>({i,average,n:10});
+  const table=resultsTable({...base,rows:[row(1,20),row(0,9),row(3,5)]},
+    {...base,rows:[row(0,12),row(1,10),row(2,7)]});
+  assert.match(table,/始终敌对.*?\+10<\/td>/);
+  assert.match(table,/始终友善.*?-3<\/td>/);
+  assert.match(table,/以牙还牙<\/td><td>0<\/td><td>7<\/td>.*?—/);
+  assert.match(table,/纯随机<\/td><td>10<\/td><td>—/);
+}
+// Exercise the real apply/close handlers with a paused world and no browser.
+{
+  const elements={},restarts=[];
+  const $=id=>elements[id]??={validity:{valid:true},close(){this.open=false;this.onclose?.()}};
+  const state={duration:200,rules:defaultRules,nations:initialCounts.flatMap((n,strategy)=>Array(n).fill({strategy}))};
+  const handlers=scripts.interface.slice(scripts.interface.indexOf('function currentWorldSettings('),
+    scripts.interface.indexOf('new ResizeObserver('));
+  const apply=new Function('$','state','restart',scripts.engine+scripts.comparison+handlers+`
+    function openDialog(id){$(id).open=true}
+    function schedule(){}
+    function checkSettings(){}
+    function randomStatus(){}
+    function ruleMode(){}
+    const draftCounts=policyCounts(state),draftDuration=()=>state.duration;
+    let rules;
+    function readRules(){return rules}
+    return next=>{rules=next;$('apply').onclick()};
+  `)($,state,(...args)=>restarts.push(args));
+  const changed={...defaultRules,trade:7};
+  $('batch').onclick();
+  $('runs').value=4;
+  $('turns').value=17;
+  $('batchSeed').valueAsNumber=0;
+  apply(changed);
+  assert.equal($('restartNote').hidden,false);
+  assert.equal($('turns').value,17);
+  apply({...defaultRules});
+  assert.equal($('restartNote').hidden,true);
+  $('experiment').close();
+  assert.deepEqual(restarts,[]);
+  $('batch').onclick();
+  apply(changed);
+  assert.deepEqual(restarts,[]);
+  $('experiment').close();
+  assert.deepEqual(restarts,[[initialCounts,changed,200]]);
+}
 
 // Independently rescan shared horizontal/vertical edges using current ownership.
 function verifyBorders(s){

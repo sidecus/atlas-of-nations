@@ -160,6 +160,8 @@ dialog h3{font-size:14px;margin:16px 0 5px;color:var(--gold)}
 #openingFields input,#duration,.ruleGrid input{width:100%;color:var(--ink)}
 #customYears{flex:1}
 #customYears:not([hidden])+#duration{width:auto}
+#openingFields #seedField{grid-column:1/-1;grid-template-columns:auto 1fr;align-items:center;gap:4px 12px}
+#seedField small{grid-column:1/-1}
 #strategyHead,.ruleGroup{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
 #mix{display:flex;overflow:hidden;border-radius:6px;height:7px;margin:10px 0;background:#637181}
 #allocationInfo{font-size:12px;color:var(--dim);gap:6px}
@@ -217,6 +219,19 @@ dialog h3{font-size:14px;margin:16px 0 5px;color:var(--gold)}
 }
 #experiment{width:min(94vw,810px)}
 #experiment label{display:flex;align-items:center;gap:8px;white-space:nowrap}
+#experiment .batchActions{margin-left:auto}
+#experiment .seedRow{margin-top:8px;gap:4px 10px}
+#newMaps{font-size:13px;color:var(--gold)}
+#restartNote{color:var(--gold);border-left:2px solid currentColor;padding-left:10px}
+#results{border-top:1px solid var(--line)}
+#results .comparison{color:var(--gold)}
+@media(max-width:720px){
+  #experiment .batchActions{width:100%}
+  #experiment .batchActions button,#experiment label{flex:1}
+  #experiment input{flex:1;width:50px;min-width:0;padding-inline:2px}
+  #experiment label{font-size:13px;gap:4px}
+  #results td,#results th{padding:9px 3px;font-size:12px}
+}
 .wrap{flex-wrap:wrap;gap:12px}
 #results{min-height:180px;margin-top:14px;overflow:auto}
 table{border-collapse:collapse;width:100%;text-align:right;white-space:nowrap;font-size:13px}
@@ -320,6 +335,11 @@ aside{display:block}#details{max-height:none}.round{gap:5px;margin-right:3px}.ro
             <select id="duration"><option value="100">100 年</option><option value="200" selected>200 年</option><option value="500">500 年</option><option value="1000">1000 年</option><option value="0">无限</option><option value="custom">自定义</option></select>
           </div>
         </div>
+        <div id="seedField" hidden>
+          <label for="batchSeed">随机种子</label>
+          <input id="batchSeed" type="number" inputmode="numeric" min="0" max="4294967295" required disabled aria-describedby="seedHint">
+          <small id="seedHint">种子和国家总数相同，各局的地图和国家位置就相同。</small>
+        </div>
       </div>
       <div class="line wrap" id="strategyHead">
         <h3 class="row" data-icon="chart">策略分配</h3>
@@ -359,15 +379,28 @@ aside{display:block}#details{max-height:none}.round{gap:5px;margin-right:3px}.ro
   <p>按国力值排序。点击国家可查看外交记录或调整策略。</p>
   <div id="roster" class="scroll"></div>
 </dialog>
-<dialog id="experiment">
-  <div class="sectionHead"><h2>多局模拟</h2><button class="flat" data-close data-icon="close" title="关闭"></button></div>
+<dialog id="experiment" aria-labelledby="batchTitle">
+  <div class="sectionHead">
+    <h2 id="batchTitle">多局模拟</h2>
+    <button class="flat" data-close data-icon="close" title="关闭"></button>
+  </div>
   <p id="configNote"></p>
+  <p id="restartNote" role="status" hidden>世界设定已更改，退出多局模拟后将自动重开世界。</p>
   <div class="row wrap">
     <label>模拟局数<input type="number" min="1" max="1000" id="runs" value="100"></label>
     <label>每局年数<input type="number" min="1" max="10000" id="turns" value="200"></label>
-    <button id="run" class="primary" data-icon="play">开始模拟</button>
+    <div class="row batchActions">
+      <button id="batchSetup" data-icon="tune">模拟设定</button>
+      <button id="run" class="primary" data-icon="play">开始模拟</button>
+    </div>
   </div>
-  <div id="results" aria-live="polite"></div>
+  <div class="row wrap seedRow">
+    <small id="seedNote" role="status"></small>
+    <button id="newMaps" class="flat" data-icon="redo">重新随机生成</button>
+  </div>
+  <p id="nextChanges" hidden></p>
+  <div id="batchStatus" role="status"></div>
+  <div id="results" aria-live="polite"><div class="empty">点击「开始模拟」比较各策略的平均国力值。</div></div>
   <p>每种策略的平均国力值等于所有模拟中该策略的终局国力值总和除以采用该策略的开局国家数。被吞并的国家按 0 点计入。试试改变年限，看看哪种策略更占优势。</p>
 </dialog>
 <dialog id="rules">
@@ -401,7 +434,7 @@ aside{display:block}#details{max-height:none}.round{gap:5px;margin-right:3px}.ro
       <tr><td>成功吞并</td><td>胜方 +<span data-rule="bonus"></span> 及剩余国力值奖励</td></tr>
     </tbody>
   </table>
-  <p>新接触会替换原关系。同盟、友好、交战分别保持 12、7、4 回合，之后回到中立。连线表示最近的关系，国力值变化只在接触时结算。全局中立不画线，选中后以灰色表示中立国。</p>
+  <p>连线随本次接触的动画一起消失。点击国家可查看当前外交关系，灰色表示中立。同盟、友好、交战分别保持 12、7、4 回合，之后回到中立。新接触会替换原关系，国力值变化只在接触时结算。</p>
   <h3>吞并与共存</h3>
   <p>交战后较弱一方国力值 ≤ <span data-rule="threshold"></span> 时有 <span data-rule="chance"></span>% 概率被吞并，归零必被吞并。平手随机决定强弱。胜方接收全部领地，恢复 <span data-rule="bonus"></span> 点国力值，另加败方战后剩余国力值的 <span data-rule="conversion"></span>%（四舍五入），胜方至少保留 1 点国力值。吞并后立即按新边界更新邻国。</p>
   <h3>游戏年限与胜负</h3>
@@ -416,7 +449,7 @@ aside{display:block}#details{max-height:none}.round{gap:5px;margin-right:3px}.ro
     <tr><td>敌对</td><td><span data-rule="attack"></span> / <span data-rule="defend"></span></td><td><span data-rule="mutual"></span> / <span data-rule="mutual"></span></td></tr></tbody>
   </table>
   <h3>随机实验</h3>
-  <p>重开与多局模拟沿用所有国家当前设定的策略数量，包含已被吞并者。新局重新分配位置和策略。模拟采用同一规则，每局独立，不改变当前世界。刷新页面会清空本次进度。</p>
+  <p>多局模拟从当前世界的设定开始，策略数量包含已被吞并的国家。连续模拟默认沿用同一组开局，方便比较。点击「重新随机生成」可换一组。只有退出时世界设定仍有变化才会重开地图。单独改变模拟局数或每局年数不会重开。刷新页面会清空进度。</p>
 </dialog>
 <script id="engine">
 "use strict";
@@ -855,6 +888,7 @@ function planScenes(world,atlas,labels,X,Y,width,height,speed,focus,links,reduce
       }
     }
     if(!scene)continue;
+    if(!annex)scene.link={ax,ay,bx,by};
     blocked.push(scene.box);
     if(annex&&speed<=2){
       scene.caption=b.name+' 被 '+a.name+' 吞并';
@@ -962,7 +996,7 @@ function setZoom(z,x=vw/2,y=vh/2){
 function relation(a,b){
   return state.relations.get(Math.min(a,b)*state.n+Math.max(a,b));
 }
-function drawLink(ax,ay,bx,by,kind){
+function drawLink({ax,ay,bx,by},kind){
   const {mx,my}=linkControl(ax,ay,bx,by);
   ctx.beginPath();ctx.moveTo(ax,ay);ctx.quadraticCurveTo(mx,my,bx,by);
   ctx.strokeStyle='#08132198';ctx.lineWidth=4.2;ctx.stroke();
@@ -1090,9 +1124,10 @@ const paintScene=(()=>{
     shape('M0 0Q5 -3 11 0L22 1L17 6L21 12Q16 13 10 11Q5 9 0 12Z',gold);
     shape('M8 2L11 6L8 9L5 6Z','#8b4932',0);
   }
-  return function({e,x,y,scale,tx,ty,dir,pulse,box,caption,captionBox},t,reduced){
+  return function({e,x,y,scale,tx,ty,dir,pulse,box,caption,captionBox,link},t,reduced){
     ctx.save();
     ctx.globalAlpha=reduced?1:Math.min(smooth(t/.08),smooth((1-t)/.15));
+    if(link)drawLink(link,e.kind);
     if(captionBox){
       ctx.font='bold 14px "PingFang SC",sans-serif';ctx.textBaseline='middle';
       ctx.fillStyle='#261c19';ctx.strokeStyle='#ffe3a0';ctx.lineWidth=1;
@@ -1125,16 +1160,14 @@ let scenes=[],sceneStart=null;
 function startScenes(){
   sceneStart=performance.now();dirty=true;
 }
-function drawScenes(time,labels,X,Y,focus){
+function drawScenes(t,labels,X,Y,focus){
   if(sceneStart===null)return;
-  const t=Math.max(0,(time-sceneStart)*speed/1650);
-  if(t>=1){sceneStart=null;scenes=[];return}
   if(dirty)scenes=planScenes(state,atlas,labels,X,Y,vw,vh,speed,focus?selected:-1,showLinks,reducedMotion.matches);
   for(const scene of scenes)paintScene(scene,t,reducedMotion.matches);
 }
 reducedMotion.addEventListener('change',()=>{dirty=true});
 function labelSize(){return clamp(Math.min(vw/74,vh/51)*Math.sqrt(zoom)*Math.sqrt(60/state.n),10,16)}
-function draw(time){
+function draw(progress){
   const {sx,sy,x,y}=view();
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#0b2133';ctx.fillRect(0,0,vw,vh);
   ctx.drawImage(atlas.base,x,y,W*sx,H*sy);
@@ -1145,14 +1178,10 @@ function draw(time){
   const focus=selected>=0&&!state.nations[selected].dead;
   const X=c=>x+c.x*sx,Y=c=>y+c.y*sy;
   ctx.lineCap='round';ctx.lineJoin='round';
-  if(showLinks)for(const {a,b,kind} of state.relations.values()){
-    if(focus&&a.id!==selected&&b.id!==selected)continue;
-    drawLink(X(a),Y(a),X(b),Y(b),kind);
-  }
   const fs=labelSize(),scale=powerScale();
   const labels=state.alive.map(c=>countryLabel(c,X(c),Y(c),fs+(c.id===selected||c.id===hover?2:0)));
   ctx.textAlign='center';ctx.textBaseline='top';
-  drawScenes(time,labels,X,Y,focus);
+  drawScenes(progress,labels,X,Y,focus);
   for(const {c,px,py,size,bw,bx,by,detailSize} of labels){
     if(px<-50||py<-65||px>vw+50||py>vh+25)continue;
     const self=c.id===selected,active=self||c.id===hover;
@@ -1179,8 +1208,11 @@ function draw(time){
 }
 let lastFrame=0,dirty=true;
 function animate(t){
+  const progress=sceneStart===null?0:Math.max(0,(t-sceneStart)*speed/1650);
+  // Clear the final frame even when the next tick is less than 32 ms away.
+  if(progress>=1){sceneStart=null;scenes=[];dirty=true}
   if(dirty||!document.hidden&&scenes.length&&t-lastFrame>=32){
-    draw(t);dirty=false;lastFrame=t;
+    draw(progress);dirty=false;lastFrame=t;
   }
   requestAnimationFrame(animate);
 }
@@ -1234,6 +1266,67 @@ $('links').onclick=()=>{
   $('links').title=showLinks?'隐藏关系线':'显示关系线';
   $('links').setAttribute('aria-pressed',showLinks);
 };
+</script>
+<script id="comparison">
+"use strict";
+const ruleGroups=[
+  ['合作收益','互相示好时，双方各自增加的国力值（0–100 点）。',{trade:'互市友好',alliance:'缔结同盟',renew:'续盟'}],
+  ['交战得失','国力值变化（−100 至 100 点），正数增加，负数扣除。',{attack:'主动攻击',defend:'遭受攻击',mutual:'互攻时各方'}],
+  ['吞并条件','战后弱国的国力值 ≤ 门槛时可能被吞并，归零必被吞并。',{threshold:'国力值门槛（点）',chance:'吞并概率（%）'}],
+  ['吞并奖励','胜方除基础奖励外，还按比例获得败方剩余的国力值。',{bonus:'基础奖励（点）',conversion:'转化比例（%）'}]
+];
+function worldChanges(before,after){
+  const changes=[];
+  function compare(label,a,b){
+    if(a!==b)changes.push(label+' '+a+' → '+b);
+  }
+  compare('游戏年限',before.duration||'无限',after.duration||'无限');
+  compare('国家总数',sum(before.counts),sum(after.counts));
+  strategies.forEach((name,i)=>compare(name,before.counts[i],after.counts[i]));
+  const a=before.rules,b=after.rules;
+  // An inactive probability has no effect when random actions are off.
+  const rate=r=>r.randomEnabled?r.randomChance+'%':'关闭';
+  compare('反转概率',rate(a),rate(b));
+  compare('原谅概率',a.forgiveness+'%',b.forgiveness+'%');
+  for(const [,,labels] of ruleGroups){
+    for(const [key,label] of Object.entries(labels))compare(label,a[key],b[key]);
+  }
+  return changes;
+}
+function runChanges(before,after){
+  const changes=worldChanges(before,after);
+  if(before.runs!==after.runs)changes.push('模拟局数 '+before.runs+' → '+after.runs);
+  if(before.turns!==after.turns)changes.push('每局年数 '+before.turns+' → '+after.turns);
+  if(before.seed!==after.seed)changes.push('随机种子 '+before.seed+' → '+after.seed);
+  return changes;
+}
+function trialSeeds(seed,runs){
+  const rng=randomGenerator(seed);
+  return Array.from({length:runs},()=>Math.floor(rng()*4294967296));
+}
+function resultsTable(current,previous){
+  const {rows,runs,turns}=current;
+  let summary='<p>最近完成 '+runs+' 局，每局最多 '+turns+' 年 · 种子 '+current.seed+' · 按平均国力值排序</p>';
+  if(previous){
+    const changes=runChanges(previous,current);
+    summary+='<p class="comparison">本次变化　'+(changes.join(' · ')||'设定与开局均相同')+'</p>';
+  }
+  const header=previous?'<th>本次样本</th><th>上次平均</th><th>本次平均</th><th>变化</th>':'<th>样本数</th><th>平均国力值</th>';
+  // Match by strategy, even if rankings change or one run has no samples.
+  const order=rows.map(r=>r.i);
+  for(const r of previous?.rows||[])if(!order.includes(r.i))order.push(r.i);
+  const body=order.map(i=>{
+    const now=rows.find(r=>r.i===i),old=previous?.rows.find(r=>r.i===i);
+    const delta=now&&old?formatAverage(now.average-old.average):null;
+    const color=delta>0?'positive':delta<0?'negative':'';
+    const bar=now?'<span class="track"><i style="width:'+(100*now.average/rows[0].average)+'%;background:var(--mint)"></i></span>':'';
+    return '<tr><td style="color:'+mixColors[i]+'">'+strategies[i]+'</td><td>'+(now?.n??0)+'</td>'+
+      (previous?'<td>'+(old?formatAverage(old.average):'—')+'</td>':'')+
+      '<td class="positive">'+(now?formatAverage(now.average):'—')+bar+'</td>'+
+      (previous?'<td class="'+color+'">'+(delta===null?'—':signed(delta))+'</td>':'')+'</tr>';
+  }).join('');
+  return summary+'<table><thead><tr><th>策略</th>'+header+'</tr></thead><tbody>'+body+'</tbody></table>';
+}
 </script>
 <script id="interface">
 "use strict";
@@ -1485,12 +1578,6 @@ const forgivingIndex=strategies.indexOf('宽容以待');
 $('forgiveRule').style.setProperty('--color',mixColors[forgivingIndex]);
 countRows[forgivingIndex].row.after($('forgiveRule'));
 let draftCounts;
-const ruleGroups=[
-  ['合作收益','互相示好时，双方各自增加的国力值（0–100 点）。',{trade:'互市友好',alliance:'缔结同盟',renew:'续盟'}],
-  ['交战得失','国力值变化（−100 至 100 点），正数增加，负数扣除。',{attack:'主动攻击',defend:'遭受攻击',mutual:'互攻时各方'}],
-  ['吞并条件','战后弱国的国力值 ≤ 门槛时可能被吞并，归零必被吞并。',{threshold:'国力值门槛（点）',chance:'吞并概率（%）'}],
-  ['吞并奖励','胜方除基础奖励外，还按比例获得败方剩余的国力值。',{bonus:'基础奖励（点）',conversion:'转化比例（%）'}]
-];
 const combatKeys=['attack','defend','mutual'];
 $('ruleFields').innerHTML=ruleGroups.map(([group,hint,labels])=>
   '<div class="ruleGroup"><h4>'+group+'</h4><p>'+hint+'</p><div class="ruleGrid">'+
@@ -1536,23 +1623,25 @@ function checkSettings(){
   const custom=$('duration').value==='custom';
   $('customYears').hidden=!custom;
   const yearsValid=!custom||$('customYears').validity.valid;
+  const seedValid=$('batchSeed').checkValidity();
   const invalidRule=$('settings').querySelector('#gameRules input:invalid,#forgiveness:invalid');
   const invalidCount=countRows.some(({number})=>!number.validity.valid);
   let message='已分配 '+total+' / '+n+' 国';
   if(!sizeValid)message='国家总数请填 2–100 的整数';
   else if(!yearsValid)message='年数请填 1–10000 的整数';
+  else if(!seedValid)message='种子请填 0–4294967295 的整数';
   else if(invalidCount)message='策略国家数请填非负整数';
   else if(invalidRule)message=invalidRule.labels[0].textContent.trim()+' 请填 '+invalidRule.min+' 至 '+invalidRule.max+' 的整数';
   else if(total>n)message='超出 '+(total-n)+' 国，请减少分配';
   else if(total<n)message='还有 '+(n-total)+' 国未分配';
-  $('apply').disabled=!sizeValid||invalidCount||total!==n||!!invalidRule||!yearsValid;
+  $('apply').disabled=!sizeValid||invalidCount||total!==n||!!invalidRule||!yearsValid||!seedValid;
   const rules=readRules();
   const preset=$('apply').disabled?null:matchingPreset(draftCounts,draftDuration(),rules);
   presetButtons.forEach((button,i)=>button.setAttribute('aria-pressed',worldPresets[i]===preset));
   $('customWorld').hidden=!!preset;
   $('ruleStatus').textContent=invalidRule?'输入有误':preset?.name??ruleMode(rules);
   $('sum').textContent=message;
-  $('sum').className=!$('apply').disabled?'positive':sizeValid&&yearsValid&&!invalidCount&&!invalidRule&&total<n?'gold':'negative';
+  $('sum').className=!$('apply').disabled?'positive':sizeValid&&yearsValid&&seedValid&&!invalidCount&&!invalidRule&&total<n?'gold':'negative';
   $('balance').disabled=$('even').disabled=$('clearCounts').disabled=!sizeValid;
   const remaining=n-total;
   $('remaining').textContent=!sizeValid?'未分配 —':remaining<0?'超出 '+(-remaining)+' 国':'未分配 '+remaining+' 国';
@@ -1597,65 +1686,115 @@ function fillWorld({counts,duration,rules}){
   fillRules(rules);
   $('settings').querySelector('.settingsBody').scrollTop=0;
 }
-$('setup').onclick=()=>{
-  fillWorld({counts:policyCounts(state),duration:state.duration,rules:state.rules});
+function currentWorldSettings(){
+  return {counts:policyCounts(state),duration:state.duration,rules:state.rules};
+}
+function openSettings(simulation){
+  $('settingsTitle').textContent=simulation?'模拟设定':'世界设定';
+  $('apply').textContent=simulation?'应用设定':'应用并随机重开';
+  $('seedField').hidden=$('batchSeed').disabled=!simulation;
+  if(simulation)$('batchSeed').value=batchConfig.seed;
+  fillWorld(simulation?batchConfig:currentWorldSettings());
   openDialog('settings');
-};
-$('duration').onchange=$('customYears').oninput=checkSettings;
+}
+$('setup').onclick=()=>openSettings(false);
+$('batchSetup').onclick=()=>openSettings(true);
+$('duration').onchange=$('customYears').oninput=$('batchSeed').oninput=checkSettings;
 $('size').oninput=checkSettings;
 $('clearCounts').onclick=()=>fillCounts(strategies.map(()=>0));
-$('balance').onclick=()=>fillCounts(distribute(+$('size').value,policyCounts(state)));
+$('balance').onclick=()=>fillCounts(distribute(+$('size').value,$('experiment').open?batchConfig.counts:policyCounts(state)));
 $('even').onclick=()=>fillCounts(distribute(+$('size').value,strategies.map(()=>1)));
 $('apply').onclick=()=>{
-  $('settings').close();restart(draftCounts,readRules(),draftDuration());
+  const duration=draftDuration(),rules=readRules();
+  $('settings').close();
+  if(!$('experiment').open)return restart(draftCounts,rules,duration);
+  const next={counts:draftCounts,rules,duration,seed:$('batchSeed').valueAsNumber};
+  if(next.seed!==batchConfig.seed||worldChanges(batchConfig,next).length)stopBatch();
+  if(duration!==batchConfig.duration)$('turns').value=duration||defaultDuration;
+  batchConfig=next;
+  refreshBatch();
 };
-function resultsTable(rows,runs,turns){
-  return '<p>已完成 '+runs+' 局，每局最多 '+turns+' 年，按平均国力值排序</p><table><thead><tr><th>策略</th><th>样本数</th><th>平均国力值</th></tr></thead><tbody>'+
-    rows.map(r=>'<tr><td style="color:'+mixColors[r.i]+'">'+r.name+'</td><td>'+r.n+'</td><td class="positive">'+formatAverage(r.average)+'<span class="track"><i style="width:'+(100*r.average/rows[0].average)+'%;background:var(--mint)"></i></span></td></tr>').join('')+'</tbody></table>';
-}
-let batchJob=0,previousMix='';
+let batchJob=0,batchConfig,lastResult;
 const workers=[];
 function stopBatch(){
   for(const w of workers)w.terminate();
   workers.length=0;
-  batchJob++;$('run').disabled=false;$('runs').disabled=false;$('turns').disabled=false;
+  batchJob++;
+  $('run').disabled=$('runs').disabled=$('turns').disabled=$('newMaps').disabled=false;
+  $('batchStatus').textContent='';
 }
-$('experiment').onclose=()=>{stopBatch();schedule()};
+$('experiment').onclose=()=>{
+  stopBatch();
+  const {counts,rules,duration}=batchConfig;
+  if(worldChanges(currentWorldSettings(),batchConfig).length)restart(counts,rules,duration);
+  else schedule();
+};
+function refreshBatch(){
+  const {counts,duration,rules,seed}=batchConfig;
+  const preset=matchingPreset(counts,duration,rules);
+  $('configNote').textContent='每局 '+sum(counts)+' 国 · '+(preset?preset.name:ruleMode(rules)+'规则')+
+    ' · 随机行动 '+randomStatus(rules)+' · 原谅概率 '+rules.forgiveness+'%';
+  $('restartNote').hidden=!worldChanges(currentWorldSettings(),batchConfig).length;
+  const sameMaps=lastResult&&lastResult.seed===seed&&sum(lastResult.counts)===sum(counts);
+  $('seedNote').textContent='随机种子 '+seed+' · '+(!lastResult?'连续模拟沿用同一组地图':sameMaps?'沿用上次地图':'使用新地图');
+  const next=batchInputs();
+  const changes=lastResult&&next?runChanges(lastResult,next):[];
+  $('nextChanges').textContent=changes.length?'下次模拟　'+changes.join(' · '):'';
+  $('nextChanges').hidden=!changes.length;
+}
+function batchInputs(){
+  const runs=+$('runs').value,turns=+$('turns').value;
+  if(runs&&turns&&$('runs').validity.valid&&$('turns').validity.valid)return {...batchConfig,runs,turns};
+}
 $('batch').onclick=()=>{
-  const counts=policyCounts(state),mix=JSON.stringify([counts,state.rules,state.duration]);
-  if(mix!==previousMix)$('turns').value=state.duration||defaultDuration;
-  const preset=matchingPreset(counts,state.duration,state.rules);
-  $('configNote').textContent='每局 '+state.n+' 国，沿用当前策略数量与'+(preset?'「'+preset.name+'」':ruleMode(state.rules))+'规则，随机重排位置与策略。随机行动 · '+randomStatus(state.rules)+'，宽容以待 · 原谅概率 '+state.rules.forgiveness+'%。当前世界暂停，关闭窗口后恢复。';
-  if(mix!==previousMix||!$('results').querySelector('table')){
-    $('results').innerHTML='<div class="empty">点击「开始模拟」比较各策略的平均国力值。</div>';
-  }
-  previousMix=mix;openDialog('experiment');
+  const current=currentWorldSettings();
+  if(current.duration!==batchConfig?.duration)$('turns').value=current.duration||defaultDuration;
+  batchConfig={...current,seed:batchConfig?.seed??Math.floor(Math.random()*4294967296)};
+  refreshBatch();
+  openDialog('experiment');
+};
+$('newMaps').onclick=()=>{
+  batchConfig={...batchConfig,seed:Math.floor(Math.random()*4294967296)};
+  refreshBatch();
+};
+$('runs').oninput=$('turns').oninput=()=>{
+  $('batchStatus').textContent='';
+  refreshBatch();
 };
 $('run').onclick=()=>{
-  const runs=+$('runs').value,turns=+$('turns').value;
-  if(!runs||!turns||!$('runs').checkValidity()||!$('turns').checkValidity()){
-    $('results').textContent='请输入 1 – 1000 的整数局数与 1 – 10000 的整数年数。';return;
+  const config=batchInputs();
+  if(!config){
+    $('batchStatus').textContent='请输入 1 – 1000 的整数局数与 1 – 10000 的整数年数。';return;
   }
-  const token=++batchJob,counts=policyCounts(state),stats=newStats();
-  let done=0;
-  $('run').disabled=true;$('runs').disabled=true;$('turns').disabled=true;
-  $('results').innerHTML='<p id="progressText">正在生成世界…</p><progress id="progress" max="'+runs+'" value="0"></progress>';
-  const nextArgs=()=>[counts,turns,Math.floor(Math.random()*4294967296),state.rules];
-  function receive(partial){
-    if(token!==batchJob||!$('experiment').open)return;
-    mergeStats(stats,partial);done++;
+  const {runs,turns,counts,rules,seed}=config;
+  const token=++batchJob,stats=newStats(),seeds=trialSeeds(seed,runs);
+  const pending=new Set(seeds.keys());
+  $('run').disabled=$('runs').disabled=$('turns').disabled=$('newMaps').disabled=true;
+  $('batchStatus').innerHTML='<p id="progressText">正在生成世界…</p><progress id="progress" max="'+runs+'" value="0"></progress>';
+  const args=index=>[counts,turns,seeds[index],rules];
+  function receive(index,partial){
+    if(token!==batchJob||!$('experiment').open||!pending.delete(index))return;
+    mergeStats(stats,partial);
+    const done=runs-pending.size;
     $('progress').value=done;$('progressText').textContent='已完成 '+done+' / '+runs+' 局 · 关闭窗口可中止';
-    if(done===runs){$('results').innerHTML=resultsTable(metrics(stats),runs,turns);stopBatch()}
+    if(!pending.size){
+      const result={...config,rows:metrics(stats)};
+      $('results').innerHTML=resultsTable(result,lastResult);
+      lastResult=result;
+      stopBatch();
+      refreshBatch();
+    }
   }
-  // File URLs may disable workers. Keep completed trials and finish locally if blocked.
+  // Workers may finish out of order. Retry only missing trial indices locally.
   function fallback(){
     if(token!==batchJob)return;
     for(const w of workers)w.terminate();
     workers.length=0;
     function chunk(){
       if(token!==batchJob||!$('experiment').open)return;
-      receive(trial(...nextArgs()));
-      if(done<runs)setTimeout(chunk,0);
+      const index=pending.values().next().value;
+      receive(index,trial(...args(index)));
+      if(pending.size)setTimeout(chunk,0);
     }
     setTimeout(chunk,0);
   }
@@ -1663,13 +1802,21 @@ $('run').onclick=()=>{
   const source=new Blob([$('engine').textContent,'\nself.onmessage=e=>postMessage(trial(...e.data));'],{type:'text/javascript'});
   const url=URL.createObjectURL(source);
   let started=0;
-  function send(w){if(started<runs){started++;w.postMessage(nextArgs())}}
+  function send(w){
+    if(started>=runs||token!==batchJob||!workers.includes(w))return;
+    const index=started++;
+    w.onmessage=e=>{
+      if(!workers.includes(w))return;
+      receive(index,e.data);
+      send(w);
+    };
+    w.postMessage(args(index));
+  }
   try{
     const count=Math.min(3,runs,Math.max(1,(navigator.hardwareConcurrency||2)-1));
     for(let i=0;i<count;i++){
       const w=new Worker(url);
       workers.push(w);
-      w.onmessage=e=>{if(token===batchJob&&workers.includes(w)){receive(e.data);send(w)}};
       w.onerror=()=>{if(workers.includes(w))fallback()};
       send(w);
     }
