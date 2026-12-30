@@ -2,10 +2,20 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 
-const html = readFileSync(new URL('index.html', import.meta.url), 'utf8');
-const scripts = Object.fromEntries([...html.matchAll(/<script id="(\w+)">([\s\S]*?)<\/script>/g)].map(m=>[m[1],m[2]]));
+const readSource = path => readFileSync(new URL(path, import.meta.url), 'utf8');
+const html = readSource('index.html');
+const css = readSource('styles.css');
+// Direct file:// play requires local assets and ordered classic scripts.
+const tags = [...html.matchAll(/<script (async|defer) src="js\/(\w+)\.js"><\/script>/g)];
+assert.deepEqual(tags.filter(m=>m[1]==='async').map(m=>m[2]),['analytics']);
+assert.deepEqual(tags.filter(m=>m[1]==='defer').map(m=>m[2]),['engine','motion','atlas','comparison','interface','experiments']);
+assert.equal(html.match(/<(?:script|link|img)\b/g).length,tags.length+1);
+assert.match(html,/<link rel="stylesheet" href="styles.css">/);
+const scripts = Object.fromEntries(tags.map(m=>[m[2],readSource('js/'+m[2]+'.js')]));
+const experiments = scripts.experiments.split('\nbindExperiments();')[0];
 new Function(Object.values(scripts).join('\n'));
-assert.doesNotMatch(html, /<(script|link|img)\b[^>]*(src|href)=|主动结盟|始终同盟/);
+const gameSource = [html,css,...Object.values(scripts)].join('\n');
+assert.doesNotMatch(gameSource, /主动结盟|始终同盟/);
 // Offline play must never request the hosted analytics script.
 const loadAnalytics = new Function('location','window','document',scripts.analytics);
 loadAnalytics({protocol:'file:'},{},{});
@@ -15,7 +25,7 @@ loadAnalytics({protocol:'https:'},{},{
 });
 assert.deepEqual(sources,['/_vercel/insights/script.js']);
 const {createWorld,advance,encounter,act,distribute,allocateStrategy,policyCounts,newStats,accumulate,metrics,canFight,checkEnd,initialCounts,strategies,trial,mergeStats,recapStats} =
-  new Function(scripts.engine+';return {createWorld,advance,encounter,act,distribute,allocateStrategy,policyCounts,newStats,accumulate,metrics,canFight,checkEnd,initialCounts,strategies,trial,mergeStats,recapStats}')();
+  new Function(scripts.engine+';return createEngine()')();
 assert.deepEqual(strategies,['始终友善','始终敌对','以牙还牙','我行我素','宽容以待','记仇到底']);
 assert.deepEqual(initialCounts,[8,8,8,10,8,8]);
 // Exercise map placement without a DOM. The boxes cover the full animation,
@@ -147,8 +157,8 @@ assert.equal(act(4,3,()=>.2),3);
 assert.equal(act(4,3,noRoll,0),3);
 assert.equal(act(4,3,noRoll,100),1);
 
-assert.doesNotMatch(html,/生命|平行世界|重演/);
-assert.match(html,/列国纪元/);
+assert.doesNotMatch(gameSource,/生命|平行世界|重演/);
+assert.match(scripts.interface,/列国纪元/);
 const recap=html.match(/<dialog id="recap"[\s\S]*?<\/dialog>/)[0];
 const recapFooter=recap.match(/<div class="footer">([\s\S]*?)<\/div>/)[1];
 assert.equal(recapFooter.match(/<button\b/g).length,1);
@@ -160,12 +170,14 @@ assert.equal(recap.match(/<table id="honors"[\s\S]*?<\/table>/)[0].match(/<tbody
   const $=id=>elements[id]??={classList:{toggle(){}},setAttribute(k,v){this[k]=v},showModal(){this.open=true},close(){this.open=false;this.onclose()}};
   const document={querySelectorAll:selector=>selector==='dialog'?[$('recap')]:[],addEventListener(){}};
   const handlers=scripts.interface.slice(scripts.interface.indexOf('let running='),
-    scripts.interface.indexOf("$('lesson').onclick"));
+    scripts.interface.indexOf('const mixColors='))+scripts.interface.slice(scripts.interface.indexOf('function bindControls('),
+    scripts.interface.indexOf('function bindSettings('))+experiments;
   const {showWorld,tick,discovery,experimentPlan,experimentOutcome,runTrials}=new Function('$','document',scripts.engine+handlers+`
     let state,atlas;
     const hover=-1,icon=()=>'',era=n=>'列国纪元'+n+'年',signed=n=>n>0?'+'+n:String(n);
     function makeAtlas(){} function setZoom(){} function selectCountry(){}
     function startScenes(){} function updateUI(){}
+    bindControls();
     return {showWorld,tick,discovery,experimentPlan,experimentOutcome,runTrials};
   `)($,document);
   const game=createWorld([1,1,0,0,0,0],2,true,defaultRules,2);
@@ -222,9 +234,18 @@ assert.equal(recap.match(/<table id="honors"[\s\S]*?<\/table>/)[0].match(/<tbody
   assert.equal(experimentPlan(start,report,2,90).variant.counts[2],45);
   assert.equal(experimentPlan(start,report,2,100).variant.counts[2],50);
   const before=metrics(trial(initialCounts,200,7));
+  // Execute the worker payload in isolation. A broken worker can otherwise go
+  // unnoticed because runBatch retries failed jobs on the main thread.
+  const source=new Function(scripts.engine+experiments+';return batchWorkerSource()')();
+  const worker={},replies=[];
+  new Function('self','postMessage',source)(worker,result=>replies.push(result));
+  worker.onmessage({data:[7,plan.base,null]});
+  assert.deepEqual(replies.shift(),runTrials(7,plan.base,null));
   for(const test of [plan,experimentPlan(start,report)]){
     const {base,variant}=test;
     const pair=runTrials(7,base,variant);
+    worker.onmessage({data:[7,base,variant]});
+    assert.deepEqual(replies.shift(),pair);
     assert.deepEqual(metrics(pair[0]),before);
     assert.deepEqual(pair[1],trial(variant.counts,200,7,variant.rules));
     assert.deepEqual(base.rules,defaultRules);
@@ -337,8 +358,8 @@ const {worldChanges,runChanges,trialSeeds,recordResult,resultsTable,countWins}=n
 {
   const elements={};
   const $=id=>elements[id]??={validity:{valid:true}};
-  const handlers=scripts.interface.slice(scripts.interface.indexOf('function refreshBatch('),
-    scripts.interface.indexOf('function randomSeed('));
+  const handlers=experiments.slice(experiments.indexOf('function refreshBatch('),
+    experiments.indexOf('function batchWorkerSource('));
   const read=new Function('$',scripts.engine+scripts.comparison+handlers+`
     const batchHistory=[],batchConfig={seed:0,rules:defaultRules};
     function currentWorldSettings(){return batchConfig}
@@ -360,7 +381,8 @@ const {worldChanges,runChanges,trialSeeds,recordResult,resultsTable,countWins}=n
   const $=id=>elements[id]??={validity:{valid:true},close(){this.open=false;this.onclose?.()}};
   const state={seed:4294967295,duration:200,rules:defaultRules,nations:initialCounts.flatMap((n,strategy)=>Array(n).fill({strategy}))};
   const handlers=scripts.interface.slice(scripts.interface.indexOf('function currentWorldSettings('),
-    scripts.interface.indexOf('new ResizeObserver('));
+    scripts.interface.indexOf('function bindControls('))+scripts.interface.slice(scripts.interface.indexOf('function bindSettingsActions('),
+    scripts.interface.indexOf('function startGame('))+experiments;
   const apply=new Function('$','state','restart','fillWorld',scripts.engine+scripts.comparison+handlers+`
     function openDialog(id){$(id).open=true}
     function schedule(){}
@@ -369,6 +391,9 @@ const {worldChanges,runChanges,trialSeeds,recordResult,resultsTable,countWins}=n
     const draftCounts=policyCounts(state),draftDuration=()=>state.duration;
     let rules,autoBalance;
     function readRules(){return rules}
+    const document={getElementById:()=>({hidden:true})};
+    bindSettingsActions();
+    bindExperiments();
     return next=>{rules=next;$('apply').onclick()};
   `)($,state,(...args)=>restarts.push(args),draft=>drafts.push(draft));
   const changed={...defaultRules,trade:7};
@@ -436,7 +461,7 @@ for(const label of labels){
 assert.match(html,/<div id="map">\s*<div id="ending" role="status" hidden>/);
 assert.match(html,/<button id="endReview">终局复盘<\/button>\s*<\/div>\s*<\/div>/);
 // The end notice must never take space away from the map.
-assert.match(html,/#ending\{[^}]*position:absolute/);
+assert.match(css,/#ending\{[^}]*position:absolute/);
 const world=createWorld(initialCounts,141,true);
 const opening=recapStats(world);
 assert.equal(opening.best.length,6);

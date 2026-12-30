@@ -4,7 +4,7 @@
 
 ## 开始观测
 
-用浏览器直接打开 [index.html](index.html) 即可开始，无需安装依赖或启动服务器。刷新页面会清空当前进度。
+用浏览器直接打开 [index.html](index.html) 即可开始，无需安装依赖、构建或启动服务器。离线使用时，请把 `index.html`、`styles.css` 和整个 `js/` 目录放在同一个文件夹中。多局模拟和复盘实验也可以离线运行。刷新页面会清空当前进度。
 
 - 在「世界设定」中选择国家总数和游戏年限。默认开启「自动平衡」，拖动滑块、点击加减按钮或输入国家数，其他策略会按比例分配剩余国家。调整国家总数时也会尽量保留原有比例。点击策略名称可查看它的行动方式。
 - 「世界设定」显示当前世界的随机种子。保持种子和国家总数不变，点击「应用并重开」即可复现地图和各国位置。也可以输入种子或点击「换一个」再应用。顶部的「随机重开」会立即用新种子开局。
@@ -100,6 +100,16 @@
 
 试试把每局年数从 100 年改成 1000 年，先猜哪种策略会受益，再比较排名。
 
+## 开发与部署
+
+页面结构在 `index.html`，样式在 `styles.css`。游戏规则在 `engine.js`，动画和地图在 `motion.js` 和 `atlas.js`，界面与设定在 `interface.js`，模拟和结果对比在 `experiments.js` 和 `comparison.js`。
+
+地图初始化完成后才开放操作。多局模拟和复盘实验在 `experiments.js` 就绪后启用。这个文件加载失败时，仍可继续玩当前游戏和查看复盘。访问统计脚本异步加载，离线时不会请求统计服务。
+
+多局模拟使用已加载的 `createEngine` 函数创建 Web Worker。修改规则时，请把模拟需要的代码保留在这个函数内，确保离线时无需另行读取脚本。浏览器无法启动 Worker 时，页面会分批完成剩余模拟。
+
+Vercel 按 [vercel.json](vercel.json) 运行 `node build.mjs`，发布生成的 `dist/` 目录。构建时，脚本和样式表的文件名会包含各自内容的 SHA-256 哈希值前 16 位。浏览器每次重新验证 HTML，只对带哈希值的文件长期缓存。修改哪个文件，哪个文件就会换地址，无需手动更新版本号。
+
 ## 验证游戏规则
 
 安装 Node.js 后，在项目根目录运行以下命令。
@@ -109,3 +119,20 @@ node verify.mjs
 ```
 
 [验证脚本](verify.mjs) 会检查动画避让与速度限制、复盘统计、邻国判定、结盟与续盟、外交误会、原谅概率、长期敌意记忆、吞并、游戏年限、并列排名，以及实时推演与多局模拟的结果是否一致。
+
+## 浏览器回归测试
+
+[浏览器测试](verify-browser.mjs) 会构建并检查部署文件，模拟脚本延迟和加载失败，再断网打开源码和部署目录中的游戏，核对 Web Worker 和备用方式的模拟结果。只有这项测试需要 Playwright Core 和 Chromium。
+
+```sh
+node verify-browser.mjs
+```
+
+如果本机尚未安装测试工具，可以在临时目录中安装并运行。已有 Chromium 时，也可以用环境变量 `CHROMIUM_PATH` 指定可执行文件。
+
+```sh
+tools_dir=$(mktemp -d)
+npm install --prefix "$tools_dir" playwright-core
+"$tools_dir/node_modules/.bin/playwright-core" install chromium
+NODE_PATH="$tools_dir/node_modules" node verify-browser.mjs
+```
