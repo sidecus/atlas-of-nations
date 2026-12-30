@@ -90,17 +90,70 @@ section{padding:20px 21px}
 #ending{position:absolute;z-index:2;top:18px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 20px);padding:8px 13px;background:#0b1825f5;border:1px solid #edcc9066;border-radius:10px;box-shadow:0 6px 24px #03081155;pointer-events:none}
 #ending .line{gap:14px;font-size:13px;color:var(--gold)}
 #ending button{pointer-events:auto;font-size:12px;padding:3px 7px;color:var(--gold)}
-.awards{display:grid;grid-template-columns:auto 1fr auto;align-items:baseline;gap:5px 16px;margin:14px 0;font-size:14px}
-.awards span{color:var(--dim)}
-.awards strong{font-weight:600;color:#fff1d4}
-.awards b{text-align:right;color:var(--mint);font-weight:500;white-space:nowrap}
-#ending .awards{font-size:12px;gap:3px 12px;margin:6px 0 0;border-top:1px solid var(--line);padding-top:5px}
 @container (max-width:1100px){#ending{left:auto;right:100px;transform:none}}
 @container (max-width:840px){#ending{top:78px;left:50%;right:auto;transform:translateX(-50%)}}
 @media(max-width:900px){#ending{top:62px}}
 #review{color:var(--gold);font-size:12px;padding:3px}
 #journal .sectionHead{flex-wrap:wrap;gap:4px}
-#recap td,#recap th{padding:6px 4px}
+#recap{width:min(96vw,620px);max-width:calc(100% - 12px);padding:0;overflow:hidden;--inset:clamp(12px,4vw,24px)}
+#recap[open]{display:flex;flex-direction:column}
+#recap>.sectionHead{flex:none;margin:0;padding:16px var(--inset);background:linear-gradient(110deg,#203c46,#152638 70%);border-bottom:1px solid #344759}
+#recapTitle{font:700 clamp(16px,4.6vw,22px)/1.4 var(--serif);color:#fff1d4;text-wrap:balance}
+#recap .sectionHead p{margin:4px 0 0;color:var(--gold)}
+#summary{padding:8px var(--inset) 16px}
+#recap td,#recap th{padding:7px 5px}
+#honors{white-space:normal;font-size:14px}
+#honors thead{font-size:12px}
+#honors th:first-child{white-space:nowrap;width:27%}
+#honors tr>:nth-child(2){text-align:left;width:33%}
+#honors tbody th{color:#c7d5e2}
+#honors td:nth-child(2){color:#fff1d4;font-weight:600}
+#honors td:last-child{color:var(--mint);text-wrap:balance}
+#honors tr.featured{background:#edcc900d}
+#honors .featured th{color:var(--gold)}
+#recap summary{cursor:pointer;color:var(--dim);font-size:13px}
+#recap summary:hover{color:var(--ink)}
+#recap h3{font-size:15px;margin:14px 0 4px}
+#recap .prompt{margin:0 0 0 8px;padding-left:16px;border-left:2px solid #3b5261;color:#cedbe7;font-size:14px;line-height:1.7}
+#recap .prompt strong{color:var(--ink);font-weight:500}
+#reviewDetails{margin-top:14px}
+#lab{margin:14px 0 0;padding:12px 14px;border:1px solid #44606a;border-radius:12px;background:#122432}
+#lab h3{margin:0}
+#lab .line{gap:8px;flex-wrap:wrap}
+#lab button,#lab select{font-size:13px;padding:6px 10px}
+#lab button[aria-pressed=true]{color:#fff1d4;background:#33495d;border-color:#71808c}
+#lab .choices{display:flex;flex-wrap:wrap;gap:5px}
+#lab .choices button{background:#0b1825}
+#lab .choices button[aria-pressed=true]{background:#204439;border-color:var(--mint);color:var(--mint)}
+#lab #nextExperiment{font-size:14px;color:var(--ink);line-height:1.6;margin:10px 0}
+#lab #labStart{margin-left:0}
+#labNote{display:block;margin-top:8px;line-height:1.5}
+#copyOptions{margin-top:10px;gap:6px;flex-wrap:wrap}
+#guided{width:min(94vw,740px)}
+#guidedQuestion{color:var(--ink);font-size:15px}
+#guidedAnswer{padding:10px 14px;margin:12px 0;border-left:2px solid var(--gold);background:#edcc900a;line-height:1.75}
+#guidedAnswer p{margin:3px 0 0}
+#guidedMetric{width:max-content}
+@media(max-width:500px){
+  #lab{padding:10px}
+  #lab button,#lab select{font-size:12px;padding:6px 8px}
+  #guided{padding:14px}
+}
+#recap>.footer{flex:none;margin:0;justify-content:flex-end;background:#101c29;padding:12px var(--inset)}
+#recap .primary{margin-left:auto}
+@media(max-width:500px){
+  #honors,#recap .prompt,#recap .footer button{font-size:13px}
+  #honors td,#honors th{padding:7px 2px}
+  #honors th:first-child{width:31%;padding-right:9px}
+  #honors tr>:nth-child(2){width:28%}
+  #recap .footer button{padding:8px 6px}
+}
+@media(max-width:340px){
+  #recap{--inset:8px}
+  #recap .footer button{padding:8px 4px;font-size:12px}
+  #honors th:first-child{padding-right:5px}
+  #honors,#honors summary{font-size:12px}
+}
 #leaders{border-bottom:1px solid var(--line)}
 .listLabels,.country{display:grid;grid-template-columns:24px 1fr 78px 30%;align-items:center;gap:4px}
 .listLabels{font-size:12px;color:var(--dim);padding:0 0 7px}
@@ -137,117 +190,167 @@ dialog h2{font-size:20px}
 dialog p{font-size:13px;line-height:1.85;color:#b2c2d1;margin:10px 0}
 dialog h3{font-size:14px;margin:16px 0 5px;color:var(--gold)}
 .footer{gap:10px;border-top:1px solid var(--line);padding-top:16px;margin-top:18px}
-#settings{width:min(96vw,960px);max-width:96vw;padding:0;overflow:hidden;--inset:24px}
+#settings{width:min(95vw,920px);max-width:96vw;max-height:95dvh;padding:0;overflow:hidden;--inset:24px;--edge:#304254}
 #settings[open]{display:flex;flex-direction:column}
-#settings>.sectionHead,#settings>.footer{flex:none;margin:0;padding:14px var(--inset)}
-#settings>.sectionHead{border-bottom:1px solid var(--line);gap:10px;flex-wrap:wrap}
-#presets{display:flex;gap:6px;margin-left:auto}
-#presets button{padding:6px 10px;font-size:13px;gap:6px}
-#presets button[aria-pressed=true]{border-color:var(--gold);color:var(--gold);background:#edcc9015}
-#presets button[aria-pressed=true] small{color:inherit}
-.settingsBody{display:grid;grid-template-columns:45% 55%;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
-.settingsBody>div{min-width:0;padding:18px var(--inset)}
-#gameRules{border-left:1px solid var(--line);background:var(--panel)}
-#settings h3{margin:0;font-size:16px}
-#settings .flat{font-size:13px;padding:4px}
-#settings .flat.gold{color:var(--gold)}
-#settings .flat.gold:hover{color:white}
-#settings input:invalid{border-color:var(--red)}
-#settings input[type=number],#duration{padding:6px;min-width:0;font-size:14px}
+#settings>.sectionHead,#settings>.footer{flex:none;margin:0;padding:14px var(--inset);background:#101c29}
+#settings>.sectionHead{border-bottom:1px solid var(--edge);background:linear-gradient(110deg,#203c46,#152638 60%,#192f40)}
+#settingsTitle{font:700 23px/1.3 var(--serif);letter-spacing:3px;color:#fff1d4;margin-left:4px}
+#settings .flat{font-size:13px;padding:6px;color:#a8bdcf}
+#settings .flat:hover{color:var(--ink)}
+#settings h3{margin:0;font-size:19px;color:var(--gold);letter-spacing:1px}
+#settings p{font-size:12px;line-height:1.65;margin:6px 0 0;color:var(--dim)}
+#settings input[type=number],#duration{padding:6px;min-width:0;font-size:15px;border-color:var(--edge);appearance:textfield}
+#settings input::-webkit-inner-spin-button{-webkit-appearance:none}
+#settings input:invalid{border-color:var(--red);color:var(--red)}
+.settingsBody{display:grid;grid-template-columns:36% 64%;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.settingsBody>div{min-width:0;padding:20px var(--inset)}
+#opening,#behavior{background:var(--panel);border-right:1px solid var(--line)}
 #openingFields,.ruleGrid{display:grid;gap:12px}
-#openingFields{margin-top:12px;grid-template-columns:2fr 3fr}
-#openingFields>*,.ruleGrid label{display:grid;gap:5px;font-size:13px;color:#c5d2df;min-width:0}
+#openingFields{margin-top:14px;grid-template-columns:1fr 1fr}
+#openingFields>*,.ruleGrid label{display:grid;gap:6px;font-size:13px;color:#c5d2df;min-width:0}
 #openingFields input,#duration,.ruleGrid input{width:100%;color:var(--ink)}
 #customYears{flex:1}
 #customYears:not([hidden])+#duration{width:auto}
-#openingFields #seedField{grid-column:1/-1;grid-template-columns:auto 1fr;align-items:center;gap:4px 12px}
-#seedField small{grid-column:1/-1}
-#strategyHead,.ruleGroup{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
-#mix{display:flex;overflow:hidden;border-radius:6px;height:7px;margin:10px 0;background:#637181}
-#allocationInfo{font-size:12px;color:var(--dim);gap:6px}
-#remaining{white-space:nowrap;font-weight:600}
-#remaining:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#637181;margin-right:5px}
-.setting{display:grid;grid-template-columns:4em minmax(0,1fr) 56px 3.6em;column-gap:9px;align-items:center;padding:5px 0}
-.setting b{color:var(--color)}
-.setting input[type=range]{width:100%;min-width:0;height:28px;margin:0;padding:0;border:0;background:transparent;accent-color:var(--color);cursor:pointer}
-#settings .setting input[type=number]{width:56px;padding:3px 2px;appearance:textfield}
-.setting input::-webkit-inner-spin-button{-webkit-appearance:none}
-#forgiveRule{grid-template-columns:auto 56px 1fr;padding-top:0}
-#forgiveRule label{font-size:13px;color:var(--color)}
-#forgiveRule .share{text-align:left}
-.setting small{grid-column:1/-1}
-.setting span{text-align:right}
-.setting .share{color:var(--dim);font-size:13px}
-#randomRule{margin-top:12px}
-#randomEnabled{accent-color:var(--gold);width:17px;height:17px;margin:0}
-#randomChance{width:72px}
-#randomChance:disabled{opacity:.45}
-#settings p{font-size:12px;line-height:1.6;margin:4px 0 0;color:var(--dim)}
-.ruleGroup h4{font-size:14px;margin:0}
-.ruleGrid{grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);margin-top:8px}
-#settings .footer{font-size:13px}
+#openingFields:has(#customYears:not([hidden])){grid-template-columns:1fr 1.45fr}
+#openingFields #seedField{grid-column:1/-1;grid-template-columns:auto 1fr auto;align-items:center}
+#behavior{border-top:1px solid var(--line);font-size:13px}
+#randomRule,#forgiveRule{margin-top:17px}
+#forgiveRule{padding-top:17px;border-top:1px solid var(--line)}
+#behavior input[type=number]{width:54px;padding:4px}
+#forgiveRule span{color:var(--color)}
+#behavior svg{width:24px}
+#distribution{grid-column:2;grid-row:1/3;display:flex;flex-direction:column}
+.modeSwitch{display:flex;background:#0b1520;border-radius:9px;padding:3px}
+.modeSwitch button{border:0;padding:5px 12px;font-size:13px;color:var(--dim);border-radius:6px}
+.modeSwitch button[aria-pressed=true]{color:var(--ink);background:#304358;box-shadow:0 1px 3px #0004}
+#mix{display:flex;overflow:hidden;border-radius:5px;height:12px;margin:15px 0 8px;background:#435163}
+#mix i{box-shadow:inset -2px 0 #131f2d}
+#counts{flex:1;display:grid;grid-template-rows:repeat(6,1fr)}
+.setting{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) 48px auto;column-gap:14px;align-items:center;min-height:49px}
+.setting+.setting{border-top:1px solid #ffffff0c}
+.strategyName{padding:0;border:0;justify-content:flex-start;gap:9px;color:var(--color);width:98px;font-weight:500}
+.setting i{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:color-mix(in srgb,var(--color) 12%,transparent)}
+.strategyHint{display:none;position:absolute;bottom:calc(100% - 4px);left:0;z-index:1;max-width:100%;background:#233548;color:var(--ink);border:1px solid #435c72;padding:8px 12px;border-radius:8px;box-shadow:0 5px 14px #0005;pointer-events:none}
+.strategyName:is(:hover,:focus)+.strategyHint{display:block}
+.setting input[type=range]{appearance:none;width:100%;min-width:0;height:34px;margin:0;padding:0;border:0;background:transparent;cursor:pointer;accent-color:var(--color)}
+.setting input::-webkit-slider-runnable-track{height:6px;border-radius:5px;background:linear-gradient(90deg,var(--color) var(--fill),#344558 var(--fill))}
+.setting input::-webkit-slider-thumb{appearance:none;width:15px;height:15px;margin-top:-4.5px;border:3px solid var(--color);border-radius:50%;background:#14202d;box-shadow:0 1px 4px #0006}
+.setting input:hover::-webkit-slider-thumb,.setting input:active::-webkit-slider-thumb{background:var(--color);box-shadow:0 0 0 5px color-mix(in srgb,var(--color) 16%,transparent)}
+.setting input::-moz-range-track{height:6px;border-radius:5px;background:#344558}
+.setting input::-moz-range-progress{height:6px;border-radius:5px;background:var(--color)}
+.setting input::-moz-range-thumb{width:10px;height:10px;border:3px solid var(--color);border-radius:50%;background:#14202d}
+.setting .share{color:#acbdd0;font-size:13px;text-align:right}
+.stepper{display:flex;align-items:center;background:#0d1925;border:1px solid var(--edge);border-radius:9px}
+.stepper button{width:32px;height:32px;padding:0;border:0;color:#b0c4d8}
+.stepper button:enabled:hover{color:var(--color)}
+#settings .stepper input[type=number]{width:36px;border:none;padding:4px 0;background:transparent;font-weight:600}
+#mixActions{justify-content:center;border-top:1px solid var(--line);padding-top:10px;gap:16px}
+#gameRules{grid-column:1/-1;background:#101c29;border-top:1px solid var(--edge)}
+#gameRules summary{cursor:pointer;padding:14px var(--inset);gap:10px;list-style:none}
+#gameRules summary::-webkit-details-marker{display:none}
+#gameRules summary:hover{background:#ffffff06}
+#gameRules summary:focus-visible{outline:2px solid var(--gold);outline-offset:-3px}
+#ruleStatus{white-space:nowrap}
+#gameRules summary:after{content:"";width:7px;height:7px;border:solid var(--dim);border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:-4px 4px 0 auto}
+#gameRules[open] summary:after{transform:rotate(225deg);margin-top:4px}
+.ruleGroup h4{color:var(--gold)}
+#ruleFields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 32px;padding:6px var(--inset) 22px}
+.ruleGroup h4{margin:0;font-size:14px}
+.ruleGrid{grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);margin-top:10px}
+#settings .footer{font-size:13px;border-color:var(--edge)}
 #sum{margin-left:auto}
-@media(min-width:881px){
-  .ruleGroup h4,.ruleGroup p{display:inline}
-  .ruleGroup h4{margin-right:10px}
-}
-@media(min-width:881px) and (max-height:800px){
-  #settings{max-height:96dvh}
+#apply{padding:10px 20px}
+@media(min-width:821px) and (max-height:730px){
   #settings>.sectionHead,#settings>.footer{padding-block:9px}
-  .settingsBody>div{padding-block:12px}
-  #strategyHead,.ruleGroup{margin-top:9px;padding-top:9px}
-  .ruleGrid,#randomRule,#openingFields{margin-top:6px}
-  .setting{padding-block:3px}
+  .settingsBody>div{padding-block:14px}
+  .setting{min-height:43px}
+  #mix{margin:10px 0 4px}
+  #mixActions{padding-top:6px}
 }
-@media(max-width:880px){
+@media(max-width:820px){
   #settings{width:min(94vw,560px);--inset:18px}
-  #presets{order:1;width:100%}
-  #presets button{flex:1;flex-direction:column;gap:0;padding:4px 0}
-  .settingsBody{grid-template-columns:100%}
-  #gameRules{border-left:0;border-top:1px solid var(--line)}
+  .settingsBody,#ruleFields{grid-template-columns:minmax(0,1fr)}
+  .settingsBody>div{padding-block:15px}
+  #opening,#behavior{border-right:none}
+  #distribution{grid-column:auto;grid-row:auto;border-top:1px solid var(--line)}
+  #openingFields{margin-top:12px}
 }
-@media(max-width:480px){
+@media(max-width:540px){
   #settings{--inset:14px}
   #settings>.sectionHead,#settings>.footer{padding-block:10px}
   #settings .flat,.ruleGrid label{font-size:12px}
-  #settings .wrap{gap:6px}
-  .setting{grid-template-columns:1fr auto 4em;padding:6px 0}
-  .setting input[type=range]{grid-column:1/-1;grid-row:2;height:32px}
+  #settingsTitle{font-size:20px}
+  #settings h3{font-size:16px}
+  .modeSwitch button{padding:6px 9px}
+  .setting{grid-template-columns:auto minmax(0,1fr) auto;gap:8px;min-height:54px}
+  .strategyName{width:86px;gap:6px}
+  .setting i{width:24px;height:26px}
+  .setting .share{display:none}
+  .stepper button{height:36px;width:34px}
+  #mixActions{gap:5px}
   #openingFields,.ruleGrid{gap:8px}
   #openingFields:has(#customYears:not([hidden])){grid-template-columns:1fr}
   #settings .footer{flex-wrap:wrap;font-size:12px;row-gap:5px}
   #sum{order:-1;width:100%}
   #apply{padding:9px;font-size:13px}
 }
+@media(max-width:370px){
+  #settings{--inset:12px}
+  .setting{grid-template-columns:auto 1fr auto;gap:0 6px;padding-top:8px}
+  .setting .share{display:block;text-align:left}
+  .setting input[type=range]{grid-row:2;grid-column:1/-1}
+  #gameRules summary{gap:6px}
+  #mixActions{gap:0}
+}
 #experiment{width:min(94vw,810px)}
 #experiment label{display:flex;align-items:center;gap:8px;white-space:nowrap}
-#experiment .batchActions{margin-left:auto}
-#experiment .seedRow{margin-top:8px;gap:4px 10px}
-#newMaps{font-size:13px;color:var(--gold)}
+#experiment .batchParams,#experiment .batchActions{gap:14px;margin-top:12px}
+#experiment .guess{flex:1;justify-content:space-between;color:var(--gold)}
+#prediction{color:var(--ink);border-color:#edcc9059}
+#prediction:disabled{opacity:.6}
+#batchMetric{width:max-content;margin-top:14px}
+.resultTable tr.predicted td{background:#edcc900c}
+.resultTable tr.predicted td:first-child{box-shadow:inset 2px 0 var(--gold)}
+.resultTable .guessResult{color:var(--gold)}
+#seedNote{margin-left:auto;text-align:right}
+#seedValue{white-space:nowrap;color:var(--ink)}
+#seedHint::before{content:" · "}
 #restartNote{color:var(--gold);border-left:2px solid currentColor;padding-left:10px}
-#results{border-top:1px solid var(--line);min-height:180px;margin-top:14px;overflow:auto}
-#results table{table-layout:fixed}
-#results th:first-child{width:105px}
-#results th:not(:first-child){padding:0}
-#results th button{display:block;width:100%;text-align:right;padding:9px;border-color:transparent;color:var(--ink)}
-#results th small{white-space:normal;text-wrap:balance}
-#results th button:hover,#results th button:focus-visible{border-color:var(--gold);outline-offset:-2px}
-#results small{display:block}
-#results th[aria-sort],#results td.selected{background:#62d7b30c}
-#results th[aria-sort] button,#results td.selected strong{color:var(--mint)}
-#results th[aria-sort] small,#results .comparison{color:var(--gold)}
-#results td{padding:7px 9px;vertical-align:baseline}
-#results td strong{font-size:15px;font-weight:500}
-#results td .track i{background:var(--mint)}
+.resultTable{border-top:1px solid var(--line);min-height:180px;margin-top:14px;overflow:auto}
+.resultTable table{table-layout:fixed}
+.resultTable th:first-child{width:105px}
+.resultTable th:not(:first-child){padding:0}
+.resultTable th button{display:block;width:100%;text-align:right;padding:9px;border-color:transparent;color:var(--ink)}
+.resultTable th small{white-space:normal;text-wrap:balance}
+.resultTable th button:hover,.resultTable th button:focus-visible{border-color:var(--gold);outline-offset:-2px}
+.resultTable small{display:block}
+.resultTable th[aria-sort],.resultTable td.selected{background:#62d7b30c}
+.resultTable th[aria-sort] button,.resultTable td.selected strong{color:var(--mint)}
+.resultTable th[aria-sort] small,.resultTable .comparison{color:var(--gold)}
+.resultTable td{padding:7px 9px;vertical-align:baseline}
+.resultTable td strong{font-size:15px;font-weight:500}
+.resultTable td .track i{background:var(--mint)}
 @media(max-width:720px){
-  #experiment .batchActions{width:100%}
-  #experiment .batchActions button,#experiment label{flex:1}
-  #experiment input{flex:1;width:50px;min-width:0;padding-inline:2px}
-  #experiment label{font-size:13px;gap:4px}
-  #results td,#results th,#results th button{padding:7px 3px;font-size:12px}
-  #results th:first-child{width:68px}
-  #results td strong{font-size:13px}
-  #results small{font-size:11px}
+  #experiment .batchParams,#experiment .batchActions{gap:8px}
+  #experiment label{font-size:13px;gap:5px}
+  #experiment input{width:70px;padding-inline:3px}
+  #experiment .guess span{white-space:normal}
+  #experiment .batchActions button,#prediction{padding-inline:8px}
+  #seedHint{display:block}
+  #seedHint::before{content:none}
+  .resultTable td,.resultTable th,.resultTable th button{padding:7px 3px;font-size:12px}
+  .resultTable th:first-child{width:68px}
+  .resultTable td strong{font-size:13px}
+  .resultTable small{font-size:11px}
+}
+@media(max-width:560px){
+  #experiment{padding-inline:12px}
+  #experiment .batchParams label{flex:1;flex-direction:column;align-items:stretch;min-width:0}
+  #experiment input{width:100%}
+  #seedNote{flex:none;font-size:11px}
+  #experiment .guess span,#experiment .batchActions svg{display:none}
+  #prediction{width:100%}
+  #experiment .batchActions button,#prediction{font-size:13px;padding-inline:6px}
 }
 .wrap{flex-wrap:wrap;gap:12px}
 table{border-collapse:collapse;width:100%;text-align:right;white-space:nowrap;font-size:13px}
@@ -269,13 +372,13 @@ main{display:block;height:auto}#map{height:clamp(410px,72vw,650px)}aside{border-
 }
 @media(max-width:650px){
 aside{display:block}#details{max-height:none}.round{gap:5px;margin-right:3px}.round b{font-size:17px}.controls{gap:3px}.speeds{margin:0 1px}.speeds button{padding:5px 6px}.square{width:32px;height:32px}
-#map{height:clamp(390px,56dvh,520px)}.headActions button span,#compass{display:none}.metric{padding:0 9px;gap:5px}.metric svg{width:14px}.metric b{font-size:15px}.key{gap:4px;font-size:11px}.sample{width:14px}.sample:after{left:4px}#legend{gap:8px}#links{padding-left:8px}dialog{padding:16px}.setting{column-gap:6px}.setting small{font-size:11px}.footer{flex-wrap:wrap}section{padding:16px}
+#map{height:clamp(390px,56dvh,520px)}.headActions button span,#compass{display:none}.metric{padding:0 9px;gap:5px}.metric svg{width:14px}.metric b{font-size:15px}.key{gap:4px;font-size:11px}.sample{width:14px}.sample:after{left:4px}#legend{gap:8px}#links{padding-left:8px}dialog{padding:16px}.footer{flex-wrap:wrap}section{padding:16px}
 }
 </style>
 </head>
 <body>
 <header>
-  <div class="brand"><svg width="44" height="44" viewBox="0 0 48 48" fill="none" stroke="#e6c386"><circle cx="24" cy="24" r="17"/><circle cx="24" cy="24" r="20" stroke-dasharray="1 4.24"/><path d="M10 10L24 18 38 10 30 24 38 38 24 30 10 38 18 24Z" fill="#e6c386" opacity=".48"/><path d="M24 1L29 19 47 24 29 29 24 47 19 29 1 24 19 19Z" fill="#152231"/><path d="M24 1V24L19 19ZM47 24H24L29 19ZM24 47V24L29 29ZM1 24H24L19 29Z" fill="#f5daa0"/></svg><div><h1>想想之列国志</h1><small>ATLAS OF NATIONS</small></div></div>
+  <div class="brand"><svg aria-hidden="true" id="windRose" width="44" height="44" viewBox="0 0 48 48" fill="none" stroke="#e6c386"><circle cx="24" cy="24" r="17"/><circle cx="24" cy="24" r="20" stroke-dasharray="1 4.24"/><path d="M10 10L24 18 38 10 30 24 38 38 24 30 10 38 18 24Z" fill="#e6c386" opacity=".48"/><path d="M24 1L29 19 47 24 29 29 24 47 19 29 1 24 19 19Z" fill="#152231"/><path d="M24 1V24L19 19ZM47 24H24L29 19ZM24 47V24L29 29ZM1 24H24L19 29Z" fill="#f5daa0"/></svg><div><h1>想想之列国志</h1><small>ATLAS OF NATIONS</small></div></div>
   <div class="controls">
     <div class="round"><i id="status" class="live"></i><b id="round">1 / 200</b> 年</div>
     <button id="play" class="square" title="暂停（空格）"></button>
@@ -291,7 +394,7 @@ aside{display:block}#details{max-height:none}.round{gap:5px;margin-right:3px}.ro
 </header>
 <main>
   <div id="map">
-    <div id="ending" role="status" hidden><div class="line"><b id="reason"></b><button id="endReview">终局复盘</button></div><div id="winners" class="awards"></div></div>
+    <div id="ending" role="status" hidden><div class="line"><b id="reason"></b><button id="endReview">终局复盘</button></div></div>
     <div id="viewport">
       <canvas id="world" aria-label="世界地图，点击国家查看详情，滚轮缩放，拖动平移"></canvas>
       <div id="metrics" class="glass">
@@ -326,22 +429,68 @@ aside{display:block}#details{max-height:none}.round{gap:5px;margin-right:3px}.ro
   </aside>
 </main>
 <dialog id="recap" aria-labelledby="recapTitle">
-  <div class="sectionHead"><h2 id="recapTitle"></h2><button class="flat" data-close data-icon="close" title="关闭"></button></div>
-  <div id="summary"></div>
-  <h3>下一次，试试这两个实验</h3>
-  <p><b>多局模拟</b>　保持规则不变，连续模拟 100 局。平均国力值最高的策略还是同一个吗？</p>
-  <p><b>修改游戏规则</b>　只改一项，比如互市收益。先猜哪种策略会受益，再模拟 100 局，比较各策略的平均国力值。</p>
-  <div class="footer"><button id="reviewRules" data-icon="tune">修改游戏规则</button><button id="reviewBatch" class="primary" data-icon="chart">多局模拟</button></div>
+  <div class="sectionHead">
+    <div><h2 id="recapTitle"></h2><p>本局目标：最佳兵法</p></div>
+    <button class="flat" data-close data-icon="close" title="关闭" aria-label="关闭复盘"></button>
+  </div>
+  <div id="summary" class="scroll">
+    <table id="honors" aria-label="本局荣誉">
+      <thead><tr><th>荣誉</th><th>获胜者</th><th>成绩</th></tr></thead>
+      <tbody id="honorRows"></tbody>
+    </table>
+    <h3>🔍 本局有趣的发现</h3>
+    <p class="prompt" id="discovery"></p>
+    <div id="lab">
+      <div class="line">
+        <h3>🧪 下一次实验</h3>
+        <div class="modeSwitch" role="group" aria-label="选择实验">
+          <button id="testChance" aria-pressed="true">改变误会概率</button>
+          <button id="testCopy" aria-pressed="false">如果人人都这样</button>
+        </div>
+      </div>
+      <div id="copyOptions" class="row" hidden>
+        <label id="copyChoice">模仿 <select id="copyStrategy" aria-label="选择并列策略"></select></label>
+        <div id="shares" class="choices" role="group" aria-label="采用比例"></div>
+      </div>
+      <p id="nextExperiment" aria-live="polite"></p>
+      <div class="line">
+        <div id="labGuess" class="choices" role="group" aria-label="猜一猜（可选）"></div>
+        <button id="labStart" class="primary" data-icon="play">开始实验</button>
+      </div>
+      <small id="labNote"></small>
+    </div>
+    <details id="reviewDetails">
+      <summary>策略排名、计分说明与领地转折</summary>
+      <div id="reviewStats"></div>
+    </details>
+  </div>
+  <div class="footer"><button class="primary" data-close>返回地图</button></div>
+</dialog>
+<dialog id="guided" aria-labelledby="guidedTitle">
+  <div class="sectionHead">
+    <h2 id="guidedTitle"></h2>
+    <button class="flat" data-close data-icon="close" aria-label="关闭实验"></button>
+  </div>
+  <p id="guidedQuestion"></p>
+  <div id="guidedStatus" role="status"></div>
+  <div id="guidedAnswer" role="status" hidden></div>
+  <div id="guidedMetric" class="modeSwitch" role="group" aria-label="实验比较方式" hidden>
+    <button data-view="average">平均国力值</button><button data-view="wins">获胜局数</button>
+  </div>
+  <div id="guidedResults" class="resultTable" hidden></div>
+  <div class="footer"><small>实验不会改变当前世界。</small><button id="guidedBack" data-close>返回复盘</button></div>
 </dialog>
 <dialog id="settings" aria-labelledby="settingsTitle">
   <div class="sectionHead">
-    <div class="row"><h2 id="settingsTitle">世界设定</h2><small id="customWorld" hidden>自定义</small><small id="presetHint" hidden>预设只调整随机行动</small></div>
-    <div id="presets" role="group" aria-label="世界预设"></div>
+    <div class="row">
+      <svg width="36" height="36" viewBox="0 0 44 44" aria-hidden="true"><use href="#windRose"/></svg>
+      <h2 id="settingsTitle">世界设定</h2>
+    </div>
     <button class="flat" data-close data-icon="close" title="关闭"></button>
   </div>
   <div class="settingsBody">
-    <div>
-      <h3 class="row" data-icon="flag">开局设置</h3>
+    <div id="opening">
+      <h3>开局设置</h3>
       <div id="openingFields">
         <label><span>国家总数 <small>2–100</small></span><input id="size" type="number" min="2" max="100" required></label>
         <div>
@@ -351,44 +500,55 @@ aside{display:block}#details{max-height:none}.round{gap:5px;margin-right:3px}.ro
             <select id="duration"><option value="100">100 年</option><option value="200" selected>200 年</option><option value="500">500 年</option><option value="1000">1000 年</option><option value="0">无限</option><option value="custom">自定义</option></select>
           </div>
         </div>
-        <div id="seedField" hidden>
-          <label for="batchSeed">随机种子</label>
-          <input id="batchSeed" type="number" inputmode="numeric" min="0" max="4294967295" required disabled aria-describedby="seedHint">
-          <small id="seedHint">种子和国家总数相同，各局的地图和国家位置就相同。</small>
+        <div id="seedField">
+          <label for="seed">随机种子</label>
+          <input id="seed" type="number" inputmode="numeric" min="0" max="4294967295" required>
+          <button id="newSeed" class="flat" data-icon="redo">换一个</button>
         </div>
       </div>
-      <div class="line wrap" id="strategyHead">
-        <h3 class="row" data-icon="chart">策略分配</h3>
-        <div class="row"><button class="flat" id="clearCounts">清空分配</button><button class="flat" id="even">平均分配</button><button class="flat gold" id="balance">恢复本局比例</button></div>
+    </div>
+    <div id="distribution">
+      <div class="line" id="strategyHead">
+        <h3>策略分配</h3>
+        <div class="modeSwitch" role="group" aria-label="分配方式">
+          <button id="autoCounts" aria-pressed="true">自动平衡</button>
+          <button id="manualCounts" aria-pressed="false">手动分配</button>
+        </div>
       </div>
+      <p id="allocationHint"></p>
       <div id="mix" aria-hidden="true"></div>
-      <div class="line wrap" id="allocationInfo">
-        <span id="remaining"></span><span id="allocationHint"></span>
-      </div>
       <div id="counts"></div>
-      <div class="setting" id="forgiveRule">
-        <label for="forgiveness">原谅概率</label>
-        <input id="forgiveness" name="forgiveness" type="number" inputmode="numeric" min="0" max="100" required aria-describedby="forgivenessHint">
-        <span class="share">%</span>
-        <small id="forgivenessHint">若对方上次攻击了自己，按此概率示好，否则反击。关闭随机行动后仍有效。</small>
+      <div id="mixActions" class="row">
+        <button class="flat" id="even">平均分配</button>
+        <button class="flat" id="clearCounts">清空分配</button>
       </div>
     </div>
-    <div id="gameRules">
-      <div class="row"><h3 class="row" data-icon="tune">游戏规则</h3><small id="ruleStatus"></small></div>
+    <div id="behavior">
+      <h3>外交行为</h3>
       <div id="randomRule">
-        <div class="line wrap">
-          <label class="row"><input type="checkbox" id="randomEnabled">启用随机行动</label>
-          <label class="row">反转概率 <input id="randomChance" type="number" min="0" max="100" required disabled aria-describedby="randomHint">%</label>
+        <div class="line">
+          <span class="row" data-icon="dice">外交误会</span>
+          <label class="row">误会概率 <input id="randomChance" name="randomChance" type="number" inputmode="numeric" min="0" max="100" required aria-describedby="randomHint">%</label>
         </div>
-        <p id="randomHint">每次相遇，双方各自按此概率把示好改为敌对，或把敌对改为示好。</p>
+        <p id="randomHint">双方各自按此概率把示好变成敌对，或把敌对变成示好。设为 0% 即可关闭。</p>
       </div>
-      <div id="ruleFields"></div>
+      <div id="forgiveRule">
+        <div class="line">
+          <span class="row" data-icon="leaf">宽容以待</span>
+          <label class="row">原谅概率 <input id="forgiveness" name="forgiveness" type="number" inputmode="numeric" min="0" max="100" required aria-describedby="forgivenessHint">%</label>
+        </div>
+        <p id="forgivenessHint">若对方上次攻击了自己，按此概率示好，否则反击。原谅概率独立于误会概率。</p>
+      </div>
     </div>
+    <details id="gameRules">
+      <summary class="row"><h3>国力值规则</h3><small id="ruleStatus"></small></summary>
+      <div id="ruleFields"></div>
+    </details>
   </div>
   <div class="footer">
     <button id="resetSettings" class="flat gold" data-icon="redo">恢复默认设定</button>
     <span id="sum" role="status"></span>
-    <button class="primary" id="apply">应用并随机重开</button>
+    <button class="primary" id="apply">应用并重开</button>
   </div>
 </dialog>
 <dialog id="countries">
@@ -403,28 +563,30 @@ aside{display:block}#details{max-height:none}.round{gap:5px;margin-right:3px}.ro
   </div>
   <p id="configNote"></p>
   <p id="restartNote" role="status" hidden>世界设定已更改，退出多局模拟后将自动重开世界。</p>
-  <div class="row wrap">
+  <div class="row batchParams">
     <label>模拟局数<input type="number" min="1" max="1000" id="runs" value="100"></label>
     <label>每局年数<input type="number" min="1" max="10000" id="turns" value="200"></label>
-    <div class="row batchActions">
-      <button id="batchSetup" data-icon="tune">模拟设定</button>
-      <button id="run" class="primary" data-icon="play">开始模拟</button>
-    </div>
+    <small id="seedNote" role="status"><span id="seedValue"></span><span id="seedHint"></span></small>
   </div>
-  <div class="row wrap seedRow">
-    <small id="seedNote" role="status"></small>
-    <button id="newMaps" class="flat" data-icon="redo">重新随机生成</button>
+  <div class="row batchActions">
+    <label class="guess" for="prediction"><span id="guessLabel">猜一猜，哪种策略的平均国力值最高？</span><select id="prediction" aria-labelledby="guessLabel"></select></label>
+    <button id="batchSetup" data-icon="tune">模拟设定</button>
+    <button id="run" class="primary" data-icon="play">开始模拟</button>
   </div>
   <p id="nextChanges" hidden></p>
   <div id="batchStatus" role="status"></div>
-  <div id="results" aria-live="polite"><div class="empty">点击「开始模拟」比较各策略的平均国力值。</div></div>
-  <p>每种策略的平均国力值等于所有模拟中该策略的终局国力值总和除以采用该策略的开局国家数。被吞并的国家按 0 点计入。试试改变年限，看看哪种策略更占优势。</p>
+  <div class="modeSwitch" id="batchMetric" role="group" aria-label="比较方式" hidden>
+    <button id="byAverage" aria-pressed="true">平均国力值</button>
+    <button id="byWins" aria-pressed="false">获胜局数</button>
+  </div>
+  <div id="results" class="resultTable" aria-live="polite"><div class="empty">点击「开始模拟」比较各策略的平均国力值。</div></div>
+  <p>每局结束时，按开局策略分组，算出各组的平均国力值。被吞并的国家也算在内，记 0 点。试试看，平均国力值最高的策略，获胜局数也最多吗？</p>
 </dialog>
 <dialog id="rules">
   <div class="sectionHead"><h2>观测指南</h2><button class="flat" data-close data-icon="close" title="关闭"></button></div>
   <h3>第一课 · 如果明年还会见面？</h3>
   <p>你总是示好，邻国却总是敌对。你要是也选择敌对，自己能少损失多少？邻国还能从进攻中获益吗？</p>
-  <p>实验会替换当前进度，使用默认规则，关闭随机行动，在第二年暂停。先看本国纪事，再把本国策略改成「以牙还牙」，按 → 推进一年，看看双方的国力值变化。</p>
+  <p>实验会替换当前进度，使用默认规则（误会概率 0%），在第二年暂停。先看本国纪事，再把本国策略改成「以牙还牙」，按 → 推进一年，看看双方的国力值变化。</p>
   <button id="lesson" class="primary">重开为两国实验</button>
   <h3>观察列国</h3>
   <p>每国初始国力值 80，没有上限。国力条以当前最强国家为满格。点击领土或国名可查看该国与所有存续国的关系、调整策略。点击海面或按 Esc 返回全局。拖动地图平移，滚轮缩放。空格暂停或继续，方向键 → 单步。国名下方显示国力条和策略。悬停可查看具体国力值，选中国家后可查看与其他国家的关系。</p>
@@ -435,9 +597,9 @@ aside{display:block}#details{max-height:none}.round{gap:5px;margin-right:3px}.ro
   <p>只有共用陆地边界的邻国才能接触，隔海或仅角点相接不算。双方互相示好时，若已有同盟则续盟，若处于友好期则结盟，其他情况下建立互市友好关系。只要一方敌对就会交战。</p>
   <p><b>宽容以待</b>　初次相遇或对方上次示好时，自己也示好。对方上次敌对时，有 <span data-rule="forgiveness"></span>% 的机会原谅对方并示好，否则反击。原谅概率为 0% 时和「以牙还牙」一样，100% 时和「始终友善」一样。</p>
   <p><b>记仇到底</b>　对从未攻击过自己的邻国示好。只要对方曾对自己敌对过一次，即使后来示好，也会一直反击。各国分别记住每个邻国的实际行动，切换策略后仍保留记忆。</p>
-  <h3>随机行动 · <span id="randomStatus"></span></h3>
-  <p>在「世界设定」启用后，所有国家每次相遇都独立判断是否反转行动，包括采用随机策略的国家。0% 按原策略行动，50% 时示好和敌对机会相等，100% 每次都反着做。外交纪事会标出反转，以牙还牙记住的是对方实际做出的选择。</p>
-  <p>试试看：开启 10% 随机行动，让两个「以牙还牙」的国家相遇。再把一方改成「宽容以待」或「记仇到底」。一次意外进攻后，哪一对更容易恢复和平？</p>
+  <h3>外交误会 · 误会概率 <span data-rule="randomChance"></span>%</h3>
+  <p>在「世界设定」的「外交行为」中调整误会概率。每次相遇，双方都可能因误会把示好变成敌对，或把敌对变成示好。这条规则适用于所有策略，双方发生误会的概率彼此独立。0% 按原策略行动，50% 时示好和敌对机会相等，100% 每次都反着做。外交纪事会标出误会，「以牙还牙」记住的是对方实际采取的行动。</p>
+  <p>试试把误会概率设为 10%，让两个「以牙还牙」的国家相遇。再把一方改成「宽容以待」或「记仇到底」。一次意外进攻后，哪一对更容易恢复和平？</p>
   <h3>行动与国力值</h3>
   <table aria-label="行动与国力值">
     <thead><tr><th>行动</th><th>国力值变化</th></tr></thead>
@@ -455,6 +617,7 @@ aside{display:block}#details{max-height:none}.round{gap:5px;margin-right:3px}.ro
   <h3>吞并与共存</h3>
   <p>交战后较弱一方国力值 ≤ <span data-rule="threshold"></span> 时有 <span data-rule="chance"></span>% 概率被吞并，归零必被吞并。平手随机决定强弱。胜方接收全部领地，恢复 <span data-rule="bonus"></span> 点国力值，另加败方战后剩余国力值的 <span data-rule="conversion"></span>%（四舍五入），胜方至少保留 1 点国力值。吞并后立即按新边界更新邻国。</p>
   <h3>游戏年限与胜负</h3>
+  <p>「世界设定」显示当前世界的随机种子。保持种子和国家总数不变，重开后地图和各国位置相同。点击「换一个」可生成新种子，点击「应用并重开」后生效。</p>
   <p>在「世界设定」选择年限，默认 200 年。限时局即使天下太平也会继续积累国力值，到期结算。选择「无限」时，所有邻国都不可能再交战就会停局。任何模式下，统一全境都会提前结束。</p>
   <p>国力值最高的国家获胜。最佳策略按开局分组，比较各组的平均国力值，被吞并的国家计 0 点。领地最多的国家单独列出，按领地块数计算。相同成绩并列。</p>
   <h3>博弈小实验 · 下一次还会见面吗？</h3>
@@ -465,14 +628,17 @@ aside{display:block}#details{max-height:none}.round{gap:5px;margin-right:3px}.ro
     <tbody><tr><td>示好</td><td>+<span data-rule="trade"></span> / +<span data-rule="trade"></span></td><td><span data-rule="defend"></span> / <span data-rule="attack"></span></td></tr>
     <tr><td>敌对</td><td><span data-rule="attack"></span> / <span data-rule="defend"></span></td><td><span data-rule="mutual"></span> / <span data-rule="mutual"></span></td></tr></tbody>
   </table>
-  <h3>随机实验</h3>
-  <p>多局模拟从当前世界的设定开始，策略数量包含已被吞并的国家。连续模拟默认沿用同一组开局，方便比较。点击「重新随机生成」可换一组。只有退出时世界设定仍有变化才会重开地图。单独改变模拟局数或每局年数不会重开。刷新页面会清空进度。</p>
+  <h3>下一次实验</h3>
+  <p>在复盘中先猜一猜，再点「开始实验」。改变误会概率，或在「如果人人都这样」中让更多国家采用本局的最佳策略。两组各跑 100 局，使用同一组地图。关闭实验即可回到复盘，当前世界保持不变。</p>
+  <h3>多局模拟</h3>
+  <p>开始前可以预测哪种策略的平均国力值最高。结束后切换到「获胜局数」，看看它拿了几次第一。某种策略可能赢得更频繁，另一种却靠少数几次大胜取得更高的平均国力值。</p>
+  <p>多局模拟从当前世界的设定开始，策略数量包含已被吞并的国家。连续模拟默认沿用同一组开局，方便比较。在「模拟设定」中更换随机种子即可换一组开局。只有退出时世界设定仍有变化才会重开地图。单独改变模拟局数或每局年数不会重开。刷新页面会清空进度。</p>
 </dialog>
 <script id="engine">
 "use strict";
-const strategies=['始终友善','始终敌对','以牙还牙','纯随机','宽容以待','记仇到底'];
+const strategies=['始终友善','始终敌对','以牙还牙','我行我素','宽容以待','记仇到底'];
 const defaultRules=Object.freeze({trade:3,alliance:4,renew:3,attack:5,defend:-3,mutual:-2,bonus:10,conversion:50,threshold:20,chance:45,
-  randomEnabled:false,randomChance:10,forgiveness:20});
+  randomChance:0,forgiveness:20});
 const initialCounts=[8,8,8,10,8,8];
 const descriptions=['每次都示好','每次都发起交战','初次示好，此后模仿对方上次行动','示好与敌对各 50%','初次示好，此后模仿对方上次的行动，但可能原谅对方','初次示好，永远反击曾攻击自己的邻国'];
 // Use fictional landscape names. Avoid real polities, historical aliases and political symbols.
@@ -507,7 +673,13 @@ function distribute(n,weights){
   for(let i=0,left=n-sum(counts);i<left;i++) counts[order[i]]++;
   return counts;
 }
-function allocateStrategy(n,counts,index,value){
+function allocateStrategy(n,counts,index,value,autoBalance=false){
+  if(autoBalance){
+    const count=clamp(value,0,n);
+    const others=distribute(n-count,counts.filter((_,i)=>i!==index));
+    others.splice(index,0,count);
+    return others;
+  }
   const next=counts.slice();
   const available=Math.max(0,n-sum(counts));
   next[index]=clamp(value,0,counts[index]+available);
@@ -617,31 +789,23 @@ function provinceGrid(s){
   }
   return {pixels,shade,data,w,h,N,hit};
 }
-const defaultDuration=200;
+const defaultDuration=200,initialHP=80;
 const defaultWorld={counts:initialCounts,duration:defaultDuration,rules:defaultRules};
-const worldPresets=[['恩怨分明',0],['偶有误会',1],['误会频发',3]].map(([name,chance])=>({
-  name,counts:[5,5,12,6,17,5],duration:1000,
-  rules:{...defaultRules,defend:-10,mutual:-6,forgiveness:60,randomEnabled:chance>0,randomChance:chance}
-}));
-function matchesWorld(world,counts,duration,rules){
-  return world.duration===duration&&world.counts.every((n,i)=>n===counts[i])&&
-    Object.keys(defaultRules).every(k=>world.rules[k]===rules[k]);
-}
-function matchingPreset(counts,duration,rules){
-  return worldPresets.find(p=>matchesWorld(p,counts,duration,rules));
-}
-function createWorld(counts,seed,live=false,rules=defaultRules,duration=defaultDuration){
+function createWorld(counts,seed,live=false,rules=defaultRules,duration=defaultDuration,borders=null){
   const rng=randomGenerator(seed),n=sum(counts),land=landscape(seed);
   const policies=shuffle(counts.flatMap((k,i)=>Array(k).fill(i)),rng);
   const labels=shuffle(names.slice(),rng);
-  const nations=sites(n,land,rng).map((p,i)=>({...p,id:i,name:labels[i],strategy:policies[i],hp:80,
-    neighbors:new Set(),areas:1,dead:0,by:-1,history:[80],events:[]}));
+  const nations=sites(n,land,rng).map((p,i)=>({...p,id:i,name:labels[i],strategy:policies[i],hp:initialHP,
+    neighbors:new Set(),areas:1,dead:0,by:-1,history:[initialHP],events:[],
+    encounters:0,friendly:0,neighborGain:0}));
   const s={rules,duration,seed,rng,n,land,live,nations,openingStrategies:policies,alive:nations.slice(),turn:0,owners:nations.map(c=>c.id),
     memory:new Uint8Array(n*n),everHostile:new Uint8Array(n*n),relations:new Map(),events:[],revision:0,ended:false};
-  const grid=provinceGrid(s);
-  if(live){
-    s.grid=grid;
-    s.conquests=[];
+  if(borders){
+    // Copy only the opening borders. Each trial owns its memory, RNG and nations.
+    for(const c of borders)for(const b of c.neighbors)nations[c.id].neighbors.add(nations[b.id]);
+  }else{
+    const grid=provinceGrid(s);
+    if(live){s.grid=grid;s.conquests=[]}
   }
   return s;
 }
@@ -652,10 +816,15 @@ function recapStats(s){
   accumulate(stats,s);
   const ranked=metrics(stats);
   const best=ranked.filter(r=>r.average===ranked[0].average);
+  const gain=Math.max(0,...s.nations.map(c=>c.neighborGain));
+  const peace=Math.max(0,...s.nations.map(c=>c.encounters?c.friendly/c.encounters:0));
   const events=s.conquests??[];
   const biggest=events.reduce((top,e)=>!top||e.size>top.size?e:top,null);
   return {highest,strongest:s.alive.filter(c=>c.hp===highest),
     largest,leaders:s.alive.filter(c=>c.areas===largest),best,ranked,
+    partners:s.nations.filter(c=>gain>0&&c.neighborGain===gain),
+    peaceful:s.nations.filter(c=>c.friendly>0&&c.friendly/c.encounters===peace),
+    gain,peace,
     milestones:[...new Set([events[0],biggest,events.at(-1)].filter(Boolean))]};
 }
 function policyCounts(s){const counts=strategies.map(()=>0);for(const c of s.nations)counts[c.strategy]++;return counts}
@@ -671,13 +840,12 @@ function act(strategy,previous,rng,forgiveness=defaultRules.forgiveness,everHost
     case 5:return everHostile?3:1;
   }
 }
-function randomChance(rules){return rules.randomEnabled?rules.randomChance:0}
 function resolveAction(planned,chance,rng){
   return chance>0&&rng()<chance/100?(planned===1?3:1):planned;
 }
 function canFight(s){
   if(s.alive.length<2)return false;
-  const chance=randomChance(s.rules);
+  const chance=s.rules.randomChance;
   for(const a of s.alive){
     if(!a.neighbors.size)continue;
     if(chance>0&&chance<100)return true;
@@ -728,7 +896,7 @@ function encounter(s,a,b){
   const grudgeA=s.everHostile[ba],grudgeB=s.everHostile[ab];
   const planA=act(a.strategy,lastB,s.rng,s.rules.forgiveness,grudgeA);
   const planB=act(b.strategy,lastA,s.rng,s.rules.forgiveness,grudgeB);
-  const chance=randomChance(s.rules);
+  const chance=s.rules.randomChance;
   const x=resolveAction(planA,chance,s.rng),y=resolveAction(planB,chance,s.rng);
   const war=x===3||y===3;
   const key=Math.min(ab,ba),previous=s.relations.get(key);
@@ -746,6 +914,10 @@ function encounter(s,a,b){
   }
   s.relations.set(key,{a,b,kind,until:s.turn+durations[kind]});
   if(s.live){
+    // Keep full-game totals before annexation. The event lists only retain recent encounters.
+    a.encounters++;b.encounters++;
+    if(!war){a.friendly++;b.friendly++}
+    a.neighborGain+=b.hp-oldB;b.neighborGain+=a.hp-oldA;
     const event=record(s,kind,a,b,[a.hp-oldA,b.hp-oldB],kind===2&&previous.kind===2);
     event.choices=[x,y];
     if(x!==planA||y!==planB)event.planned=[planA,planB];
@@ -800,12 +972,22 @@ function accumulate(stats,s){
     row.totalHP+=c.hp;
   }
 }
-function trial(counts,turns,seed,rules=defaultRules){
-  const world=createWorld(counts,seed,false,rules,turns);
-  while(!world.ended&&world.turn<turns)advance(world);
+function finishTrial(world){
+  while(!world.ended&&world.turn<world.duration)advance(world);
   const stats=newStats();
   accumulate(stats,world);
   return stats;
+}
+function trial(counts,turns,seed,rules=defaultRules){
+  return finishTrial(createWorld(counts,seed,false,rules,turns));
+}
+function runTrials(seed,base,variant){
+  if(!variant)return [trial(base.counts,base.turns,seed,base.rules)];
+  // Both experiments keep the same country count and positions. Build the
+  // second world before conquests in the first one can change the borders.
+  const first=createWorld(base.counts,seed,false,base.rules,base.turns);
+  const second=createWorld(variant.counts,seed,false,variant.rules,variant.turns,first.nations);
+  return [finishTrial(first),finishTrial(second)];
 }
 function mergeStats(stats,partial){
   for(const r of partial){
@@ -1302,9 +1484,7 @@ function worldChanges(before,after){
   compare('国家总数',sum(before.counts),sum(after.counts));
   strategies.forEach((name,i)=>compare(name,before.counts[i],after.counts[i]));
   const a=before.rules,b=after.rules;
-  // An inactive probability has no effect when random actions are off.
-  const rate=r=>r.randomEnabled?r.randomChance+'%':'关闭';
-  compare('反转概率',rate(a),rate(b));
+  compare('误会概率',a.randomChance+'%',b.randomChance+'%');
   compare('原谅概率',a.forgiveness+'%',b.forgiveness+'%');
   for(const [,,labels] of ruleGroups){
     for(const [key,label] of Object.entries(labels))compare(label,a[key],b[key]);
@@ -1322,6 +1502,14 @@ function trialSeeds(seed,runs){
   const rng=randomGenerator(seed);
   return Array.from({length:runs},()=>Math.floor(rng()*4294967296));
 }
+function countWins(stats,partial){
+  // Count the leaders of this world before rounding, independent of batch totals.
+  const rows=metrics(partial);
+  for(const row of rows){
+    const running=stats[row.i];
+    running.wins=(running.wins??0)+Number(row.average===rows[0].average);
+  }
+}
 function recordResult(history,config,rows){
   const previous=history.at(-1);
   // Keep the changes even after the preceding run drops out of the table.
@@ -1331,34 +1519,49 @@ function recordResult(history,config,rows){
   history.push({...config,rows,number:(previous?.number??0)+1,changes,label});
   if(history.length>3)history.shift();
 }
-function resultsTable(history,selected=history.length-1){
+function predictionResult(run){
+  const row=run.rows.find(r=>r.i===run.prediction);
+  if(!row)return '';
+  const rank=1+run.rows.filter(r=>r.average>row.average).length;
+  const tie=run.rows.some(r=>r!==row&&r.average===row.average);
+  const gap=run.rows[0].average-row.average;
+  const message=rank===1?'，猜中了！':'，距离第一名还差 '+(formatAverage(gap)||'不足 0.01')+' 点。';
+  return '<p class="guessResult">第 '+run.number+' 次预测 · 「'+strategies[row.i]+'」的平均国力值'+(tie?'并列':'')+'第 '+rank+' 名'+message+'</p>';
+}
+function resultsTable(history,selected=history.length-1,mode='average'){
   const current=history[selected];
+  const wins=mode==='wins';
   const headers=history.map(({number,label},index)=>{
     const active=index===selected;
     return '<th scope="col"'+(active?' aria-sort="descending"':'')+'><button data-run="'+index+'">'+
-      '第'+number+'次'+(active?' ↓':'')+'<small>'+label+'</small></button></th>';
+      '第'+number+'次'+(active?' ↓':'')+'<small>'+label+'</small>'+(wins?'<small>共 '+history[index].runs+' 局</small>':'')+'</button></th>';
   }).join('');
-  // metrics already ranks each run. Put strategies missing from the selected run last.
-  const order=new Set(current.rows.map(r=>r.i));
+  // Keep the original average ranking for predictions and switching back.
+  const sorted=wins?current.rows.slice().sort((a,b)=>b.wins-a.wins):current.rows;
+  const order=new Set(sorted.map(r=>r.i));
   for(const run of history)for(const row of run.rows)order.add(row.i);
   const body=[...order].map(i=>{
     const rows=history.map(run=>run.rows.find(r=>r.i===i));
     const cells=rows.map((row,index)=>{
       const active=index===selected;
       const old=rows[index-1];
-      const delta=row&&old?formatAverage(row.average-old.average):null;
+      const comparable=row&&old&&(!wins||history[index].runs===history[index-1].runs);
+      const delta=comparable?formatAverage(row[mode]-old[mode]):null;
       const color=delta>0?'positive':delta<0?'negative':'';
       const change=index?'<small class="'+color+'">'+(delta===null?'—':signed(delta))+'</small>':'';
-      const width=active&&row?100*row.average/(current.rows[0].average||1):0;
+      const width=active&&row?100*row[mode]/(wins?current.runs:sorted[0].average||1):0;
       const bar=active&&row?'<span class="track"><i style="width:'+width+'%"></i></span>':'';
-      return '<td'+(active?' class="selected"':'')+'><strong>'+(row?formatAverage(row.average):'—')+'</strong>'+change+bar+'</td>';
+      return '<td'+(active?' class="selected"':'')+'><strong>'+(row?formatAverage(row[mode]):'—')+'</strong>'+change+bar+'</td>';
     }).join('');
-    return '<tr><td style="color:'+mixColors[i]+'">'+strategies[i]+'<small>样本 '+(rows[selected]?.n??0)+'</small></td>'+cells+'</tr>';
+    const prediction=i===current.prediction;
+    return '<tr'+(prediction?' class="predicted"':'')+'><td style="color:'+mixColors[i]+'">'+strategies[i]+(prediction?'<small class="gold">你的预测</small>':'')+'<small>样本 '+(rows[selected]?.n??0)+'</small></td>'+cells+'</tr>';
   }).join('');
   const hint=history.length>1?' · 点击列标题排序，小字为相邻两次之差':'';
+  const explanation=wins?'每局平均国力值最高的策略获胜。并列第一各记 1 胜，总胜数可能超过局数。'+
+    (history.some(r=>r.runs!==current.runs)?'局数不同时不比较胜数变化。':''):'';
   const details=current.changes.length&&current.label!==current.changes[0]?
     '<p class="comparison">与第 '+(current.number-1)+' 次相比　'+current.changes.join(' · ')+'</p>':'';
-  return '<p>平均国力值'+hint+'</p><table><thead><tr><th>策略<small>第 '+current.number+' 次</small></th>'+headers+
+  return predictionResult(current)+(explanation?'<p>'+explanation+'</p>':'')+'<p>'+(wins?'获胜局数':'平均国力值')+hint+'</p><table><thead><tr><th>策略<small>第 '+current.number+' 次</small></th>'+headers+
     '</tr></thead><tbody>'+body+'</tbody></table><p>第 '+current.number+' 次 · '+current.runs+' 局，每局最多 '+current.turns+' 年 · 种子 '+current.seed+'</p>'+details;
 }
 </script>
@@ -1379,6 +1582,10 @@ const paths={
   book:'M3 4q5-2 9 1 4-3 9-1v15q-5-2-9 1-4-3-9-1ZM12 5v15',
   help:'M22 12A10 10 0 1 1 2 12a10 10 0 1 1 20 0M9 9a3 3 0 1 1 5 2l-2 2v1m0 3v.2',
   close:'M5 5l14 14M5 19L19 5',
+  leaf:'M4 20L16 8M6 18C-1 4 14 6 21 3c-1 7-1 20-15 15Z',
+  mirror:'M3 8h17l-5-5M21 16H4l5 5',
+  dice:'M6 3h12q3 0 3 3v12q0 3-3 3H6q-3 0-3-3V6q0-3 3-3ZM8 8h.1M12 12h.1M16 16h.1',
+  guard:'M12 22C4 18 4 15 4 5l8-3 8 3c0 10 0 13-8 17ZM12 7v5m0 3v.1',
   friend:'M12 20L3 11C-1 4 8 0 12 7 16 0 25 4 21 11Z',
   arrow:'M4 12h16M14 6l6 6-6 6'
 };
@@ -1414,7 +1621,7 @@ function renderEvent(e){
     text+=' 与 '+countryLink(b)+' <span '+style+'>'+title+'</span>';
     text+='<br><small>国力值 · '+e.choices.map((choice,i)=>actions[choice]+' '+signed(detail[i])).join(' / ')+'</small>';
     if(e.planned)e.planned.forEach((plan,i)=>{
-      if(plan!==e.choices[i])text+='<br><small class="gold">随机行动 · '+state.nations[i?b:a].name+'从'+actions[plan]+'改为'+actions[e.choices[i]]+'</small>';
+      if(plan!==e.choices[i])text+='<br><small class="gold">外交误会 · '+state.nations[i?b:a].name+'从'+actions[plan]+'改为'+actions[e.choices[i]]+'</small>';
     });
     for(const id of e.forgave||[])text+='<br><small class="positive">'+state.nations[id].name+'原谅了对方上次的攻击，选择示好。</small>';
     for(const id of e.grudge||[])text+='<br><small class="gold">'+state.nations[id].name+'记得对方曾经攻击过自己，选择反击。</small>';
@@ -1451,8 +1658,9 @@ function selectCountry(id){
     $('back').onclick=()=>selectCountry(-1);
     $('strategy').value=c.strategy;
     $('strategy').onchange=e=>{
+      const wasEnded=state.ended;
       c.strategy=+e.target.value;record(state,5,c,null,c.strategy);
-      checkEnd(state);schedule();updateUI(true);
+      checkEnd(state);updateUI(true);syncOutcome(wasEnded);
     };
     $('details').scrollTop=0;
   }
@@ -1489,11 +1697,16 @@ let running=true,speed=1,timer;
 function tick(){
   const old=state.revision;
   advance(state);
-  if(state.ended)schedule();
   if(old!==state.revision)atlas.paint(selected);
   startScenes();
   if(hover>=0)tooltip(pointerX,pointerY);
   updateUI();
+  if(state.ended)review();
+}
+// A new world or a strategy change can end the game without a timer tick.
+function syncOutcome(wasEnded=false){
+  if(state.ended&&!wasEnded)review();
+  else schedule();
 }
 function schedule(){
   clearInterval(timer);
@@ -1502,7 +1715,6 @@ function schedule(){
   if(state.ended){
     const reason=state.alive.length===1?'统一全境':state.duration?'游戏结束':'和平共存';
     $('reason').textContent=era(state.turn)+' · '+reason;
-    $('winners').innerHTML=awards(recapStats(state),true);
   }
   $('play').disabled=$('next').disabled=state.ended;
   if(running&&!document.querySelector('dialog[open]'))timer=setInterval(tick,1800/speed);
@@ -1516,49 +1728,194 @@ function showWorld(world,focus=-1,until=1){
   atlas=makeAtlas(state);
   while(!state.ended&&state.turn<until)advance(state);
   setZoom(1);running=focus<0;
-  selectCountry(focus);schedule();
+  selectCountry(focus);syncOutcome();
   startScenes();
 }
-function restart(counts,rules=state?.rules ?? defaultRules,duration=state?.duration ?? defaultDuration){
-  const world=createWorld(counts,Math.floor(Math.random()*4294967296),true,rules,duration);
+function restart(counts,rules=state?.rules ?? defaultRules,duration=state?.duration ?? defaultDuration,seed=randomSeed()){
+  const world=createWorld(counts,seed,true,rules,duration);
   showWorld(world);
 }
 function formatAverage(n){return Number(n.toFixed(2))}
-function awards(report,compact=false){
-  const {highest,strongest,best,largest,leaders}=report;
-  function namesOf(list,unit){
-    if(unit==='国'&&list.length===state.n&&list.length>2)return '各国并列';
-    if(compact&&list.length>2)return list[0].name+'等 '+list.length+unit+'并列';
-    return list.map(r=>r.name).join('、')+(list.length>1?'（并列）':'');
+function honorRow(label,items,result,featured=false){
+  let winners='<span class="muted">暂无</span>';
+  if(items.length){
+    const names=items.map(c=>c.name).join('、');
+    winners=items.length===1?names:'<details><summary>'+items.length+(featured?' 种策略':' 国')+'并列</summary>'+names+'</details>';
   }
-  const row=(label,items,unit,value)=>'<span>'+label+'</span><strong>'+namesOf(items,unit)+'</strong><b>'+value+'</b>';
-  return row('最强国家',strongest,'国',highest+' 点')+
-    row('最佳策略',best,'种策略','平均 '+formatAverage(best[0].average)+' 点')+
-    row('领地最多',leaders,'国',largest+' 块');
+  return '<tr'+(featured?' class="featured"':'')+'><th scope="row">'+label+'</th><td>'+winners+'</td><td>'+result+'</td></tr>';
+}
+function discovery(s,{strongest,leaders,best,ranked,largest,highest}){
+  const top=strongest[0],owner=leaders[0];
+  if(s.alive.length===1){
+    return [top.name+'统一了全部 '+largest+' 块领地，国力值从 '+initialHP+' 点变成了 '+highest+' 点。','如果只看国力值，你觉得这场扩张值得吗？'];
+  }
+  if(largest>1&&!leaders.some(c=>c.hp===highest)){
+    return [owner.name+'拥有 '+largest+' 块领地，'+top.name+'只有 '+top.areas+' 块，国力值却比'+owner.name+'高 '+(highest-owner.hp)+' 点。','你觉得哪个国家更成功？'];
+  }
+  const opening=s.openingStrategies[top.id];
+  if(strongest.length===1&&!best.some(r=>r.i===opening)){
+    const group=ranked.find(r=>r.i===opening);
+    return [top.name+'以「'+group.name+'」开局，拿到最高的 '+highest+' 点。同样开局的国家平均只有 '+formatAverage(group.average)+' 点。','为什么最强国家的开局策略没排第一？'];
+  }
+  if(largest===1){
+    const low=s.alive.reduce((a,b)=>a.hp<b.hp?a:b);
+    if(low.hp<highest)return ['每国都只有一块领地，'+top.name+'的国力值却比'+low.name+'高 '+(highest-low.hp)+' 点。','看看两国的外交纪事，哪些相遇拉开了差距？'];
+    return ['各国都守住了一块领地，国力值也都是 '+highest+' 点。','如果有一国换了策略，平局还会持续吗？'];
+  }
+  const leader=leaders.find(c=>c.hp===highest);
+  return [leader.name+'同时拿下最强国家和领地最多两项荣誉。开局的 '+s.n+' 国中，还有 '+s.alive.length+' 国存续。','你觉得是国力强才有机会扩张，还是扩张让国家变强了？'];
+}
+function experimentPlan(s,{best,ranked},copyIndex=null,percent=0){
+  const counts=strategies.map(()=>0);
+  for(const i of s.openingStrategies)counts[i]++;
+  const base={counts,rules:s.rules,duration:s.duration,turns:s.duration||defaultDuration,seed:s.seed,runs:100};
+  const worldAnswers=['升高','降低','不变'];
+  if(copyIndex!==null){
+    const id=copyIndex,old=counts[id],name=strategies[id];
+    const options=[50,90,100].map(p=>({p,n:Math.round(s.n*p/100)}));
+    for(const opt of options)opt.disabled=opt.n<=old||(opt.p<100&&opt.n===s.n);
+    const choice=options.find(o=>!o.disabled&&o.p===percent)||options.find(o=>!o.disabled);
+    if(!choice)return {options,question:'开局时所有国家都已采用「'+name+'」，试试改变误会概率吧。'};
+    const variant={...base,counts:allocateStrategy(s.n,counts,id,choice.n,true)};
+    const question='如果采用「'+name+'」的国家从 '+old+' 国增加到 '+choice.n+' 国，所有国家的平均国力值会怎样？';
+    return {base,variant,options,choice,id,question,answers:worldAnswers,kind:'copy',
+      labels:[old+' 国采用',choice.n+' 国采用']};
+  }
+  const chance=s.rules.randomChance,next=chance<=90?chance+10:chance-10;
+  const variant={...base,rules:{...s.rules,randomChance:next}};
+  const kind=ranked.length===1||s.edited?'world':best.length>1?'tie':'leader';
+  const change='如果把误会概率从 '+chance+'% '+(next>chance?'提高到 ':'降低到 ')+next+'%，';
+  const question=change+(kind==='world'?'所有国家的平均国力值会怎样？':
+    kind==='tie'?'本局并列第一的策略还会同分吗？':'「'+best[0].name+'」在 100 局中的平均国力值能排第一吗？');
+  const answers=kind==='world'?worldAnswers:kind==='tie'?['仍然同分','分出高下']:['能排第一','排不到第一'];
+  return {base,variant,kind,question,answers,leaders:best.map(r=>r.i),
+    labels:['误会 '+chance+'%','误会 '+next+'%']};
+}
+function experimentOutcome(plan,before,after){
+  const average=rows=>sum(rows.map(r=>r.totalHP))/sum(rows.map(r=>r.n));
+  const old=average(before),now=average(after);
+  const change=(a,b)=>formatAverage(a)+' → '+formatAverage(b)+' 点'+
+    (a!==b&&formatAverage(a)===formatAverage(b)?'（相差不到 0.01 点）':'');
+  const world='所有国家平均国力值 '+change(old,now)+'。';
+  const score=(rows,i)=>rows.find(r=>r.i===i).average;
+  let answer=now>old?0:now<old?1:2,detail=world;
+  if(plan.kind==='copy'){
+    const {id}=plan;
+    detail=world+'「'+strategies[id]+'」平均国力值 '+change(score(before,id),score(after,id))+'。';
+  }else if(plan.kind==='leader'){
+    const id=plan.leaders[0];
+    const rank=rows=>1+rows.filter(r=>r.average>score(rows,id)).length;
+    answer=rank(after)===1?0:1;
+    const top=after.filter(r=>r.average===after[0].average).map(r=>r.name).join('、');
+    detail='「'+strategies[id]+'」在原设定下排第 '+rank(before)+' 名，改变后排第 '+rank(after)+' 名。新设定下第一名是'+top+'。';
+  }else if(plan.kind==='tie'){
+    const values=plan.leaders.map(i=>score(after,i));
+    answer=new Set(values).size===1?0:1;
+    detail='改变后，'+plan.leaders.map((i,j)=>strategies[i]+' '+formatAverage(values[j])+' 点').join('，')+'。';
+  }
+  return {answer,detail};
+}
+function setupExperiments(report){
+  const select=$('copyStrategy');
+  select.innerHTML=report.best.map(r=>'<option value="'+r.i+'">'+r.name+'</option>').join('');
+  select.value=report.best[0].i;
+  $('copyChoice').hidden=report.best.length===1;
+  function choose(copy,percent){
+    const plan=experimentPlan(state,report,copy?+select.value:null,percent);
+    $('testCopy').setAttribute('aria-pressed',copy);
+    $('testChance').setAttribute('aria-pressed',!copy);
+    $('copyOptions').hidden=!copy;
+    $('nextExperiment').textContent=plan.question;
+    if(copy){
+      $('shares').innerHTML=plan.options.map(({p,n,disabled})=>'<button data-share="'+p+'" aria-pressed="'+(plan.choice?.p===p)+'"'+
+        (disabled?' disabled':'')+'>'+(p===100?'全部':(n*100===state.n*p?'':'约')+p+'%')+' · '+n+' 国</button>').join('');
+    }
+    $('labStart').disabled=!plan.variant;
+    $('labGuess').innerHTML='';
+    $('labNote').textContent='';
+    if(!plan.variant)return;
+    $('labNote').textContent='可先猜一猜。相同地图各跑 100 局，每局最多 '+plan.base.turns+' 年。'+
+      (state.edited?'沿用开局策略分配。':'');
+    let guess=null;
+    $('labGuess').innerHTML=plan.answers.map((a,i)=>'<button data-guess="'+i+'" aria-pressed="false">'+a+'</button>').join('');
+    $('labGuess').onclick=e=>{
+      const button=e.target.closest('[data-guess]');
+      if(!button)return;
+      guess=guess===+button.dataset.guess?null:+button.dataset.guess;
+      for(const b of $('labGuess').children)b.setAttribute('aria-pressed',+b.dataset.guess===guess);
+    };
+    $('labStart').onclick=()=>startExperiment(plan,guess);
+  }
+  $('testChance').onclick=()=>choose(false);
+  $('testCopy').onclick=select.onchange=()=>choose(true);
+  $('shares').onclick=e=>{
+    const button=e.target.closest('[data-share]');
+    if(button)choose(true,+button.dataset.share);
+  };
+  choose(false);
+}
+function startExperiment(plan,guess){
+  const {base,variant,answers,labels,kind}=plan;
+  $('guidedTitle').textContent=kind==='copy'?'如果人人都这样':'改变误会概率';
+  $('guidedQuestion').textContent=plan.question+(guess===null?'':'  你的预测是「'+answers[guess]+'」。');
+  $('guidedAnswer').hidden=$('guidedMetric').hidden=$('guidedResults').hidden=true;
+  $('guidedBack').textContent='停止实验，返回复盘';
+  $('guided').onclose=()=>{stopBatch();schedule()};
+  openDialog('guided');
+  $('guided').scrollTop=0;
+  runBatch(base,variant,([before,after])=>{
+    const {answer,detail}=experimentOutcome(plan,before,after);
+    const verdict=guess===null?'实验结果':guess===answer?'猜中了！':'结果和预测不同';
+    const prompt=kind==='copy'?'对第一名有利的做法，对大家也有利吗？':
+      kind==='world'?'误会会把合作变成交战，也可能让冲突停止。你能想到一个例子吗？':'哪种策略的平均国力值变化最大？为什么？';
+    $('guidedAnswer').innerHTML='<strong class="gold">'+verdict+' · '+answers[answer]+'</strong><p>'+detail+'</p><p>'+prompt+'</p>';
+    $('guidedAnswer').hidden=$('guidedMetric').hidden=$('guidedResults').hidden=false;
+    $('guidedBack').textContent='返回复盘';
+    const history=[base,variant].map((config,i)=>({...config,rows:i?after:before,number:i+1,label:labels[i],changes:[]}));
+    let selected=1,mode='average';
+    function render(){
+      for(const b of $('guidedMetric').children)b.setAttribute('aria-pressed',b.dataset.view===mode);
+      $('guidedResults').innerHTML=resultsTable(history,selected,mode);
+    }
+    $('guidedMetric').onclick=e=>{
+      const button=e.target.closest('[data-view]');
+      if(button){mode=button.dataset.view;render()}
+    };
+    $('guidedResults').onclick=e=>{
+      const button=e.target.closest('[data-run]');
+      if(!button)return;
+      selected=+button.dataset.run;
+      render();
+      $('guidedResults').querySelector('[data-run="'+selected+'"]').focus({preventScroll:true});
+    };
+    render();
+  });
 }
 function review(){
   const report=recapStats(state);
-  const {ranked,milestones}=report;
-  $('recapTitle').textContent=(state.ended?'终局复盘':'本局复盘')+' · '+era(state.turn);
-  $('summary').innerHTML='<div class="awards">'+awards(report)+'</div>'+
-    '<table><thead><tr><th>开局策略</th><th>国家数</th><th>平均国力值</th></tr></thead><tbody>'+
+  const {strongest,highest,best,leaders,largest,partners,gain,peaceful,peace,ranked,milestones}=report;
+  $('recapTitle').textContent='🏆 '+era(state.turn)+' · '+(state.ended?'终局复盘':'本局复盘');
+  const delta=formatAverage(best[0].average-initialHP);
+  $('honorRows').innerHTML=
+    honorRow('🏆 最佳策略',best,'平均收益 <strong class="'+(delta<0?'negative':'positive')+'">'+signed(delta)+' 点</strong>',true)+
+    honorRow('👑 最强国家',strongest,highest+' 点')+
+    honorRow('💰 领地最多',leaders,largest+' 块领地')+
+    honorRow('🤝 最佳伙伴',partners,gain?'为邻国带来 +'+gain+' 点':'<span class="muted">无正收益</span>')+
+    honorRow('🕊️ 和平之邦',peaceful,peace?formatAverage(peace*100)+'% 互相示好':'<span class="muted">尚无互相示好</span>');
+  const [fact,question]=discovery(state,report);
+  $('discovery').innerHTML=fact+'<br><strong>'+question+'</strong>';
+  setupExperiments(report);
+  $('reviewDetails').open=false;
+  $('reviewStats').innerHTML='<table><thead><tr><th>开局策略</th><th>国家数</th><th>平均国力值</th></tr></thead><tbody>'+
     ranked.map(r=>'<tr><td>'+r.name+'</td><td>'+r.n+'</td><td>'+formatAverage(r.average)+'</td></tr>').join('')+
     '</tbody></table><p>'+(state.edited?'本局中途改过策略，仍按开局分组。':'')+
-    '被吞并的国家按 0 点计入平均值。领地最多的国家，国力值也最高吗？</p>'+
+    '平均收益等于平均国力值减去初始的 '+initialHP+' 点。被吞并的国家按 0 点计入平均国力值。</p>'+
+    '<p>最佳伙伴看每次相遇给邻国带来的国力值净变化之和，不计吞并结算。和平之邦看互相示好的次数占该国全部相遇的比例。两项都计入各国被吞并前的表现。</p>'+
     '<h3>领地转折</h3><p>'+(milestones.map(e=>era(e.turn)+' · '+e.winner+' 吞并 '+e.loser+'，获得 '+e.size+' 块领地').join('<br>')||'尚未发生吞并。')+'</p>';
   openDialog('recap');
-  $('recap').scrollTop=0;
+  $('summary').scrollTop=0;
 }
 $('review').onclick=$('endReview').onclick=review;
-$('reviewBatch').onclick=()=>{
-  $('recap').close();
-  $('batch').click();
-};
-$('reviewRules').onclick=()=>{
-  $('recap').close();
-  $('setup').click();
-  $('gameRules').scrollIntoView({block:'start'});
-};
 function step(){if(state.ended)return;running=false;schedule();tick()}
 $('play').onclick=()=>{running=!running;schedule()};
 $('next').onclick=step;
@@ -1594,24 +1951,28 @@ $('help').onclick=()=>{
     const key=el.dataset.rule;
     el.textContent=combatKeys.includes(key)?signed(state.rules[key]):state.rules[key];
   });
-  $('randomStatus').textContent=randomStatus(state.rules);
   openDialog('rules');
 };
 $('all').onclick=()=>{$('roster').innerHTML=ranked().map(countryRow).join('');openDialog('countries');$('roster').scrollTop=0};
 const mixColors=['#60c8a7','#ed827c','#b8a1e1','#d9ba76','#83b883','#c88662'];
+const strategyIcons=['friend','war','mirror','dice','leaf','guard'];
 $('counts').innerHTML=strategies.map((name,i)=>
-  '<div class="setting" style="--color:'+mixColors[i]+'"><b>'+name+'</b>'+
+  '<div class="setting" style="--color:'+mixColors[i]+'">'+
+  '<button class="strategyName" aria-describedby="strategyHint'+i+'"><i>'+icon(strategyIcons[i],17)+'</i>'+name+'</button>'+
+  '<small class="strategyHint" id="strategyHint'+i+'">'+descriptions[i]+'</small>'+
   '<input type="range" min="0" step="1" aria-label="'+name+'国家数">'+
+  '<span class="share"></span><div class="stepper">'+
+  '<button aria-label="减少'+name+'">'+icon('minus',15)+'</button>'+
   '<input type="number" inputmode="numeric" min="0" required aria-label="'+name+'国家数">'+
-  '<span class="share"></span><small>'+descriptions[i]+'</small></div>'
+  '<button aria-label="增加'+name+'">'+icon('plus',15)+'</button></div></div>'
 ).join('');
 const countRows=[...$('counts').children].map(row=>({
-  row,slider:row.querySelector('input[type=range]'),number:row.querySelector('input[type=number]'),share:row.querySelector('.share')
+  slider:row.querySelector('input[type=range]'),
+  number:row.querySelector('input[type=number]'),share:row.querySelector('.share'),
+  minus:row.querySelector('.stepper button'),plus:row.querySelector('.stepper button:last-child')
 }));
-const forgivingIndex=strategies.indexOf('宽容以待');
-$('forgiveRule').style.setProperty('--color',mixColors[forgivingIndex]);
-countRows[forgivingIndex].row.after($('forgiveRule'));
-let draftCounts;
+$('forgiveRule').style.setProperty('--color',mixColors[strategies.indexOf('宽容以待')]);
+let draftCounts,autoBalance=true,editSource;
 const combatKeys=['attack','defend','mutual'];
 $('ruleFields').innerHTML=ruleGroups.map(([group,hint,labels])=>
   '<div class="ruleGroup"><h4>'+group+'</h4><p>'+hint+'</p><div class="ruleGrid">'+
@@ -1620,45 +1981,23 @@ $('ruleFields').innerHTML=ruleGroups.map(([group,hint,labels])=>
   ).join('')+'</div></div>').join('');
 const ruleInputs=[...$('settings').querySelectorAll('input[name]')];
 function readRules(){
-  const rules=Object.fromEntries(ruleInputs.map(f=>[f.name,f.valueAsNumber]));
-  rules.randomEnabled=$('randomEnabled').checked;
-  rules.randomChance=$('randomChance').valueAsNumber;
-  return rules;
+  return Object.fromEntries(ruleInputs.map(f=>[f.name,f.valueAsNumber]));
 }
-function randomStatus(rules){return rules.randomEnabled?'反转概率 '+rules.randomChance+'%':'已关闭'}
 function ruleMode(rules){return Object.keys(defaultRules).every(k=>rules[k]===defaultRules[k])?'默认':'自定义'}
 function draftDuration(){return $('duration').value==='custom'?+$('customYears').value:+$('duration').value}
-const presetButtons=worldPresets.map(p=>{
-  const button=document.createElement('button');
-  button.textContent=p.name;
-  const label=document.createElement('small');
-  label.textContent='反转 '+p.rules.randomChance+'%';
-  button.append(label);
-  button.onclick=()=>$('experiment').open?fillRandomAction(p.rules):fillWorld(p);
-  $('presets').append(button);
-  return button;
-});
 function fillRules(rules){
   for(const f of ruleInputs)f.value=rules[f.name];
-  fillRandomAction(rules);
-}
-function fillRandomAction(rules){
-  $('randomEnabled').checked=rules.randomEnabled;
-  $('randomChance').value=rules.randomChance;
   checkSettings();
 }
-$('gameRules').oninput=$('forgiveness').oninput=checkSettings;
+$('gameRules').oninput=$('behavior').oninput=checkSettings;
 function checkSettings(){
   const n=+$('size').value,total=sum(draftCounts);
   const sizeValid=$('size').validity.valid;
-  const chance=$('randomChance');
-  if(!$('randomEnabled').checked&&!chance.validity.valid)chance.value=defaultRules.randomChance;
-  chance.disabled=!$('randomEnabled').checked;
   const custom=$('duration').value==='custom';
   $('customYears').hidden=!custom;
   const yearsValid=!custom||$('customYears').validity.valid;
-  const seedValid=$('batchSeed').checkValidity();
-  const invalidRule=$('settings').querySelector('#gameRules input:invalid,#forgiveness:invalid');
+  const seedValid=$('seed').checkValidity();
+  const invalidRule=$('settings').querySelector('#gameRules input:invalid,#behavior input:invalid');
   const invalidCount=countRows.some(({number})=>!number.validity.valid);
   let message='已分配 '+total+' / '+n+' 国';
   if(!sizeValid)message='国家总数请填 2–100 的整数';
@@ -1669,52 +2008,77 @@ function checkSettings(){
   else if(total>n)message='超出 '+(total-n)+' 国，请减少分配';
   else if(total<n)message='还有 '+(n-total)+' 国未分配';
   $('apply').disabled=!sizeValid||invalidCount||total!==n||!!invalidRule||!yearsValid||!seedValid;
-  const rules=readRules();
-  const preset=$('apply').disabled?null:matchingPreset(draftCounts,draftDuration(),rules);
-  const simulation=$('experiment').open;
-  const selected=simulation?worldPresets.find(({rules:p})=>
-    p.randomEnabled===rules.randomEnabled&&p.randomChance===rules.randomChance):preset;
-  presetButtons.forEach((button,i)=>button.setAttribute('aria-pressed',worldPresets[i]===selected));
-  $('customWorld').hidden=simulation||!!preset||(!$('apply').disabled&&matchesWorld(defaultWorld,draftCounts,draftDuration(),rules));
-  $('ruleStatus').textContent=invalidRule?'输入有误':preset?.name??ruleMode(rules);
+  const changed=ruleInputs.filter(f=>$('gameRules').contains(f)&&f.valueAsNumber!==defaultRules[f.name]).length;
+  $('ruleStatus').textContent=$('gameRules').querySelector('input:invalid')?'输入有误':changed?'已修改 '+changed+' 项':'默认';
   $('sum').textContent=message;
   $('sum').className=!$('apply').disabled?'positive':sizeValid&&yearsValid&&seedValid&&!invalidCount&&!invalidRule&&total<n?'gold':'negative';
-  $('balance').disabled=$('even').disabled=$('clearCounts').disabled=!sizeValid;
-  const remaining=n-total;
-  $('remaining').textContent=!sizeValid?'未分配 —':remaining<0?'超出 '+(-remaining)+' 国':'未分配 '+remaining+' 国';
-  $('remaining').className=!sizeValid?'':remaining<0?'negative':remaining>0?'gold':'';
-  $('allocationHint').textContent=!sizeValid?'':remaining>0?'拖动滑块或输入国家数。':
-    remaining<0?'请减少分配或增加国家总数。':'先减少一种策略，再增加另一种。';
-  countRows.forEach(({slider,number,share},i)=>{
+  $('even').disabled=$('clearCounts').disabled=!sizeValid;
+  $('autoCounts').setAttribute('aria-pressed',autoBalance);
+  $('manualCounts').setAttribute('aria-pressed',!autoBalance);
+  $('autoCounts').disabled=!sizeValid;
+  $('allocationHint').textContent=autoBalance?'调整一项，其余策略按比例分配。':
+    total<n?'把剩余国家分给任意策略。':'先减少一种策略，再增加另一种。';
+  countRows.forEach(({slider,number,share,minus,plus},i)=>{
     slider.disabled=number.disabled=!sizeValid;
     const count=draftCounts[i];
+    minus.disabled=!sizeValid||!count;
+    plus.disabled=!sizeValid||(autoBalance?count>=n:total>=n);
     slider.max=sizeValid?Math.max(n,count):100;
     slider.value=count;
-    share.textContent=sizeValid?(count*100/n).toFixed(1)+'%':'—';
+    slider.style.setProperty('--fill',100*count/slider.max+'%');
+    share.textContent=sizeValid?+(count*100/n).toFixed(1)+'%':'—';
     slider.setAttribute('aria-valuetext',count+' 国，占比 '+share.textContent);
   });
   $('mix').innerHTML=sizeValid?draftCounts.map((count,i)=>'<i style="width:'+(100*count/n)+'%;background:'+mixColors[i]+'"></i>').join(''):'';
 }
 function fillCounts(counts){
+  editSource=null;
   draftCounts=counts;
   countRows.forEach(({number},i)=>number.value=counts[i]);
   checkSettings();
 }
-countRows.forEach(({slider,number},i)=>{
-  // Retain the original limit while typing several digits after reducing the world size.
-  let beforeEdit;
-  number.onfocus=()=>beforeEdit=draftCounts;
+// Keep a stable ratio through a drag, repeated steps or multi-digit input.
+// Rounding each intermediate result would gradually erase small strategies.
+function editCounts(index,value){
+  const n=+$('size').value;
+  if(editSource?.index!==index)editSource={index,counts:draftCounts};
+  const base=editSource.counts;
+  if(index==='size')draftCounts=distribute(n,base);
+  else draftCounts=allocateStrategy(n,base,index,value,autoBalance);
+  countRows.forEach(({number},i)=>{
+    if(number.valueAsNumber!==draftCounts[i])number.value=draftCounts[i];
+  });
+  checkSettings();
+}
+countRows.forEach(({slider,number,minus,plus},i)=>{
+  minus.onclick=()=>editCounts(i,draftCounts[i]-1);
+  plus.onclick=()=>editCounts(i,draftCounts[i]+1);
   slider.oninput=number.oninput=({target})=>{
     if(!target.validity.valid)return checkSettings();
-    const counts=target===number&&beforeEdit?beforeEdit:draftCounts;
-    draftCounts=allocateStrategy(+$('size').value,counts,i,target.valueAsNumber);
-    if(number.valueAsNumber!==draftCounts[i])number.value=draftCounts[i];
-    checkSettings();
+    editCounts(i,target.valueAsNumber);
   };
   number.onblur=()=>{
     if(!number.validity.valid){number.value=draftCounts[i];checkSettings()}
   };
 });
+$('size').oninput=()=>{
+  if(!autoBalance)editSource=null;
+  if(autoBalance&&$('size').validity.valid)editCounts('size');
+  else checkSettings();
+};
+$('autoCounts').onclick=()=>{
+  if(autoBalance)return;
+  autoBalance=true;
+  fillCounts(distribute(+$('size').value,draftCounts));
+};
+$('manualCounts').onclick=()=>{autoBalance=false;editSource=null;checkSettings()};
+$('clearCounts').onclick=()=>{
+  autoBalance=false;
+  fillCounts(strategies.map(()=>0));
+};
+$('gameRules').ontoggle=()=>{
+  if($('gameRules').open)$('gameRules').scrollIntoView({block:'start'});
+};
 function fillWorld({counts,duration,rules}){
   $('size').value=sum(counts);
   $('duration').value=String(duration);
@@ -1728,39 +2092,50 @@ function currentWorldSettings(){
 }
 function openSettings(simulation){
   $('settingsTitle').textContent=simulation?'模拟设定':'世界设定';
-  $('presetHint').hidden=!simulation;
-  $('presets').setAttribute('aria-label',simulation?'随机行动预设':'世界预设');
-  $('apply').textContent=simulation?'应用设定':'应用并随机重开';
-  $('seedField').hidden=$('batchSeed').disabled=!simulation;
-  if(simulation)$('batchSeed').value=batchConfig.seed;
+  $('gameRules').open=false;
+  autoBalance=true;
+  $('apply').textContent=simulation?'应用设定':'应用并重开';
+  $('seed').valueAsNumber=simulation?batchConfig.seed:state.seed;
   fillWorld(simulation?batchConfig:currentWorldSettings());
   openDialog('settings');
 }
 $('setup').onclick=()=>openSettings(false);
 $('batchSetup').onclick=()=>openSettings(true);
-$('resetSettings').onclick=()=>fillWorld(defaultWorld);
-$('duration').onchange=$('customYears').oninput=$('batchSeed').oninput=checkSettings;
-$('size').oninput=checkSettings;
-$('clearCounts').onclick=()=>fillCounts(strategies.map(()=>0));
-$('balance').onclick=()=>fillCounts(distribute(+$('size').value,$('experiment').open?batchConfig.counts:policyCounts(state)));
+$('newSeed').onclick=()=>{
+  $('seed').valueAsNumber=randomSeed();
+  checkSettings();
+};
+$('resetSettings').onclick=()=>{autoBalance=true;fillWorld(defaultWorld)};
+$('duration').onchange=$('customYears').oninput=$('seed').oninput=checkSettings;
 $('even').onclick=()=>fillCounts(distribute(+$('size').value,strategies.map(()=>1)));
 $('apply').onclick=()=>{
-  const duration=draftDuration(),rules=readRules();
+  const duration=draftDuration(),rules=readRules(),seed=$('seed').valueAsNumber;
   $('settings').close();
-  if(!$('experiment').open)return restart(draftCounts,rules,duration);
-  const next={counts:draftCounts,rules,duration,seed:$('batchSeed').valueAsNumber};
-  if(next.seed!==batchConfig.seed||worldChanges(batchConfig,next).length)stopBatch();
+  if(!$('experiment').open)return restart(draftCounts,rules,duration,seed);
+  const next={counts:draftCounts,rules,duration,seed};
+  if(seed!==batchConfig.seed||worldChanges(batchConfig,next).length)stopBatch();
   if(duration!==batchConfig.duration)$('turns').value=duration||defaultDuration;
   batchConfig=next;
   refreshBatch();
 };
 let batchJob=0,batchConfig;
 const batchHistory=[];
+let batchMetric='average',selectedBatch=0;
+function showBatchResults(index=batchHistory.length-1,mode=batchMetric){
+  selectedBatch=index;
+  batchMetric=mode;
+  $('batchMetric').hidden=false;
+  $('byAverage').setAttribute('aria-pressed',mode==='average');
+  $('byWins').setAttribute('aria-pressed',mode==='wins');
+  $('results').innerHTML=resultsTable(batchHistory,index,mode);
+}
+$('byAverage').onclick=()=>showBatchResults(selectedBatch,'average');
+$('byWins').onclick=()=>showBatchResults(selectedBatch,'wins');
 $('results').onclick=e=>{
   const button=e.target.closest('button[data-run]');
   if(!button)return;
   const index=Number(button.dataset.run);
-  $('results').innerHTML=resultsTable(batchHistory,index);
+  showBatchResults(index);
   $('results').querySelector('[data-run="'+index+'"]').focus({preventScroll:true});
 };
 const workers=[];
@@ -1768,24 +2143,28 @@ function stopBatch(){
   for(const w of workers)w.terminate();
   workers.length=0;
   batchJob++;
-  $('run').disabled=$('runs').disabled=$('turns').disabled=$('newMaps').disabled=false;
+  $('run').disabled=$('runs').disabled=$('turns').disabled=$('prediction').disabled=false;
   $('batchStatus').textContent='';
 }
 $('experiment').onclose=()=>{
   stopBatch();
   const {counts,rules,duration}=batchConfig;
-  if(worldChanges(currentWorldSettings(),batchConfig).length)restart(counts,rules,duration);
+  if(worldChanges(currentWorldSettings(),batchConfig).length)restart(counts,rules,duration,state.seed);
   else schedule();
 };
 function refreshBatch(){
-  const {counts,duration,rules,seed}=batchConfig;
-  const preset=matchingPreset(counts,duration,rules);
-  $('configNote').textContent='每局 '+sum(counts)+' 国 · '+(preset?preset.name:ruleMode(rules)+'规则')+
-    ' · 随机行动 '+randomStatus(rules)+' · 原谅概率 '+rules.forgiveness+'%';
+  const {counts,rules,seed}=batchConfig;
+  const guess=$('prediction'),before=guess.value;
+  guess.innerHTML='<option value="">先不预测</option>'+strategies.map((name,i)=>
+    counts[i]?'<option value="'+i+'">'+name+'</option>':'').join('');
+  guess.value=counts[before]?before:'';
+  $('configNote').textContent='每局 '+sum(counts)+' 国 · '+ruleMode(rules)+'规则'+
+    ' · 误会概率 '+rules.randomChance+'% · 原谅概率 '+rules.forgiveness+'%';
   $('restartNote').hidden=!worldChanges(currentWorldSettings(),batchConfig).length;
   const lastResult=batchHistory.at(-1);
   const sameMaps=lastResult&&lastResult.seed===seed&&sum(lastResult.counts)===sum(counts);
-  $('seedNote').textContent='随机种子 '+seed+' · '+(!lastResult?'连续模拟沿用同一组地图':sameMaps?'沿用上次地图':'使用新地图');
+  $('seedValue').textContent='随机种子 '+seed;
+  $('seedHint').textContent=!lastResult?'连续模拟沿用同一组地图':sameMaps?'沿用上次地图':'使用新地图';
   const next=batchInputs();
   const changes=lastResult&&next?runChanges(lastResult,next):[];
   $('nextChanges').textContent=changes.length?'下次模拟　'+changes.join(' · '):'';
@@ -1793,18 +2172,17 @@ function refreshBatch(){
 }
 function batchInputs(){
   const runs=+$('runs').value,turns=+$('turns').value;
-  if(runs&&turns&&$('runs').validity.valid&&$('turns').validity.valid)return {...batchConfig,runs,turns};
+  const guess=$('prediction').value;
+  const prediction=batchConfig.counts[guess]?Number(guess):null;
+  if(runs&&turns&&$('runs').validity.valid&&$('turns').validity.valid)return {...batchConfig,runs,turns,prediction};
 }
+function randomSeed(){return Math.floor(Math.random()*4294967296)}
 $('batch').onclick=()=>{
   const current=currentWorldSettings();
   if(current.duration!==batchConfig?.duration)$('turns').value=current.duration||defaultDuration;
-  batchConfig={...current,seed:batchConfig?.seed??Math.floor(Math.random()*4294967296)};
+  batchConfig={...current,seed:batchConfig?.seed??randomSeed()};
   refreshBatch();
   openDialog('experiment');
-};
-$('newMaps').onclick=()=>{
-  batchConfig={...batchConfig,seed:Math.floor(Math.random()*4294967296)};
-  refreshBatch();
 };
 $('runs').oninput=$('turns').oninput=()=>{
   $('batchStatus').textContent='';
@@ -1815,22 +2193,35 @@ $('run').onclick=()=>{
   if(!config){
     $('batchStatus').textContent='请输入 1 – 1000 的整数局数与 1 – 10000 的整数年数。';return;
   }
-  const {runs,turns,counts,rules,seed}=config;
-  const token=++batchJob,stats=newStats(),seeds=trialSeeds(seed,runs);
+  runBatch(config,null,([rows])=>{
+    recordResult(batchHistory,config,rows);
+    showBatchResults();
+    $('prediction').value='';
+    refreshBatch();
+  });
+};
+function runBatch(config,variant,onDone){
+  const {runs,seed}=config;
+  const dialog=$(variant?'guided':'experiment'),status=$(variant?'guidedStatus':'batchStatus');
+  const token=++batchJob,seeds=trialSeeds(seed,runs);
+  const totals=variant?[newStats(),newStats()]:[newStats()];
   const pending=new Set(seeds.keys());
-  $('run').disabled=$('runs').disabled=$('turns').disabled=$('newMaps').disabled=true;
-  $('batchStatus').innerHTML='<p id="progressText">正在生成世界…</p><progress id="progress" max="'+runs+'" value="0"></progress>';
-  const args=index=>[counts,turns,seeds[index],rules];
-  function receive(index,partial){
-    if(token!==batchJob||!$('experiment').open||!pending.delete(index))return;
-    mergeStats(stats,partial);
+  $('run').disabled=$('runs').disabled=$('turns').disabled=$('prediction').disabled=true;
+  status.innerHTML='<p>正在生成世界…</p><progress max="'+runs+'" value="0"></progress>';
+  const args=index=>[seeds[index],config,variant];
+  function receive(index,partials){
+    if(token!==batchJob||!dialog.open||!pending.delete(index))return;
+    partials.forEach((partial,i)=>{
+      mergeStats(totals[i],partial);
+      countWins(totals[i],partial);
+    });
     const done=runs-pending.size;
-    $('progress').value=done;$('progressText').textContent='已完成 '+done+' / '+runs+' 局 · 关闭窗口可中止';
+    status.querySelector('progress').value=done;
+    status.querySelector('p').textContent='已完成 '+done+' / '+runs+(variant?' 组对照':' 局')+' · 关闭窗口可中止';
     if(!pending.size){
-      recordResult(batchHistory,config,metrics(stats));
-      $('results').innerHTML=resultsTable(batchHistory);
       stopBatch();
-      refreshBatch();
+      status.textContent='';
+      onDone(totals.map(metrics));
     }
   }
   // Workers may finish out of order. Retry only missing trial indices locally.
@@ -1839,15 +2230,15 @@ $('run').onclick=()=>{
     for(const w of workers)w.terminate();
     workers.length=0;
     function chunk(){
-      if(token!==batchJob||!$('experiment').open)return;
+      if(token!==batchJob||!dialog.open)return;
       const index=pending.values().next().value;
-      receive(index,trial(...args(index)));
+      receive(index,runTrials(...args(index)));
       if(pending.size)setTimeout(chunk,0);
     }
     setTimeout(chunk,0);
   }
   if(!window.Worker){fallback();return}
-  const source=new Blob([$('engine').textContent,'\nself.onmessage=e=>postMessage(trial(...e.data));'],{type:'text/javascript'});
+  const source=new Blob([$('engine').textContent,'\nself.onmessage=e=>postMessage(runTrials(...e.data));'],{type:'text/javascript'});
   const url=URL.createObjectURL(source);
   let started=0;
   function send(w){
@@ -1870,7 +2261,7 @@ $('run').onclick=()=>{
     }
   }catch{fallback()}
   finally{URL.revokeObjectURL(url)}
-};
+}
 new ResizeObserver(()=>{resize();dirty=true}).observe(canvas);
 resize();restart(initialCounts);requestAnimationFrame(animate);
 </script>

@@ -16,7 +16,7 @@ loadAnalytics({protocol:'https:'},{},{
 assert.deepEqual(sources,['/_vercel/insights/script.js']);
 const {createWorld,advance,encounter,act,distribute,allocateStrategy,policyCounts,newStats,accumulate,metrics,canFight,checkEnd,initialCounts,strategies,trial,mergeStats,recapStats} =
   new Function(scripts.engine+';return {createWorld,advance,encounter,act,distribute,allocateStrategy,policyCounts,newStats,accumulate,metrics,canFight,checkEnd,initialCounts,strategies,trial,mergeStats,recapStats}')();
-assert.deepEqual(strategies,['始终友善','始终敌对','以牙还牙','纯随机','宽容以待','记仇到底']);
+assert.deepEqual(strategies,['始终友善','始终敌对','以牙还牙','我行我素','宽容以待','记仇到底']);
 assert.deepEqual(initialCounts,[8,8,8,10,8,8]);
 // Exercise map placement without a DOM. The boxes cover the full animation,
 // not just the first frame, and use the same dimensions as the canvas labels.
@@ -103,41 +103,19 @@ const {countryLabel,planScenes}=new Function(scripts.engine+scripts.motion+';ret
   frame(207);
   assert.deepEqual(lines,[]);
 }
-const {worldPresets,matchingPreset,defaultRules,defaultWorld}=new Function(scripts.engine+';return {worldPresets,matchingPreset,defaultRules,defaultWorld}')();
-assert.deepEqual(worldPresets.map(p=>p.name),['恩怨分明','偶有误会','误会频发']);
-assert.equal(matchingPreset(initialCounts,200,defaultRules),undefined);
+const {defaultRules,defaultWorld}=new Function(scripts.engine+';return {defaultRules,defaultWorld}')();
 assert.deepEqual(defaultWorld,{counts:initialCounts,duration:200,rules:defaultRules});
+assert.equal(defaultRules.randomChance,0);
+assert.match(html,/<input id="randomChance" name="randomChance"[^>]*required aria-describedby="randomHint">/);
 assert.match(html,/id="resetSettings"[^>]*>恢复默认设定<\/button>/);
 assert.doesNotMatch(html,/默认世界|恢复默认规则/);
-for(const [i,chance] of [0,1,3].entries()){
-  const preset=worldPresets[i];
-  const counts=[5,5,12,6,17,5];
-  const rules={...defaultRules,defend:-10,mutual:-6,forgiveness:60,randomEnabled:chance>0,randomChance:chance};
-  assert.equal(matchingPreset(counts,1000,rules),preset);
-  assert.equal(matchingPreset(initialCounts,1000,rules),undefined);
-  assert.equal(matchingPreset(counts,200,rules),undefined);
-  assert.equal(matchingPreset(counts,1000,{...rules,mutual:-5}),undefined);
-}
-// The shared preset buttons must leave all other simulation inputs untouched.
-{
-  const fields={presets:{append(){}},experiment:{open:true},randomEnabled:{},randomChance:{}};
-  const worldDrafts=[];
-  const handlers=scripts.interface.slice(scripts.interface.indexOf('const presetButtons='),
-    scripts.interface.indexOf("$('gameRules').oninput"));
-  const buttons=new Function('$','document','worldPresets','fillWorld','checkSettings',handlers+';return presetButtons')(
-    id=>fields[id],{createElement:()=>({append(){}})},worldPresets,p=>worldDrafts.push(p),()=>{});
-  for(const [i,chance] of [0,1,3].entries()){
-    buttons[i].onclick();
-    assert.equal(fields.randomEnabled.checked,chance>0);
-    assert.equal(fields.randomChance.value,chance);
-  }
-  assert.deepEqual(worldDrafts,[]);
-  fields.experiment.open=false;
-  buttons[2].onclick();
-  assert.deepEqual(worldDrafts,[worldPresets[2]]);
-}
+assert.match(html,/<details id="gameRules">/);
+assert.match(html,/id="autoCounts" aria-pressed="true"/);
 assert.deepEqual(distribute(20,[2,3,0,0,0,0]),[8,12,0,0,0,0]);
-// A strategy can spend only its own count and the unassigned pool.
+// Automatic allocation preserves the chosen count and apportions the rest by weight.
+assert.deepEqual(allocateStrategy(50,[10,20,0,5,15,0],0,18,true),[18,16,0,4,12,0]);
+assert.deepEqual(allocateStrategy(50,[50,0,0,0,0,0],0,25,true),[25,5,5,5,5,5]);
+// In manual mode a strategy can spend only its own count and the unassigned pool.
 const partialMix=[15,10,20,0,0,0];
 assert.deepEqual(allocateStrategy(50,partialMix,3,10),[15,10,20,5,0,0]);
 assert.deepEqual(allocateStrategy(50,partialMix,2,0),[15,10,0,0,0,0]);
@@ -147,6 +125,13 @@ for(let n=2;n<=100;n++){
   const counts=distribute(n,initialCounts);
   assert.equal(counts.reduce((a,b)=>a+b),n);
   for(const i of counts.keys()){
+    for(const target of [0,counts[i],Math.floor(n/2),n,n+1]){
+      const next=allocateStrategy(n,counts,i,target,true);
+      assert.equal(next[i],Math.min(target,n));
+      assert.equal(next.reduce((a,b)=>a+b),n);
+      assert.ok(next.every(v=>Number.isInteger(v)&&v>=0));
+      if(target===counts[i])assert.deepEqual(next,counts);
+    }
     const cleared=allocateStrategy(n,counts,i,0);
     assert.equal(cleared[i],0);
     assert.deepEqual(allocateStrategy(n,cleared,i,n),counts);
@@ -165,12 +150,102 @@ assert.equal(act(4,3,noRoll,100),1);
 assert.doesNotMatch(html,/生命|平行世界|重演/);
 assert.match(html,/列国纪元/);
 const recap=html.match(/<dialog id="recap"[\s\S]*?<\/dialog>/)[0];
-assert.match(recap,/修改游戏规则/);
-assert.match(recap,/多局模拟/);
+const recapFooter=recap.match(/<div class="footer">([\s\S]*?)<\/div>/)[1];
+assert.equal(recapFooter.match(/<button\b/g).length,1);
+assert.match(recapFooter,/data-close>返回地图/);
+assert.equal(recap.match(/<table id="honors"[\s\S]*?<\/table>/)[0].match(/<tbody\b/g).length,1);
+// Run the real end-of-turn and dialog handlers. Closing must never start another review.
+{
+  const elements={};
+  const $=id=>elements[id]??={classList:{toggle(){}},setAttribute(k,v){this[k]=v},showModal(){this.open=true},close(){this.open=false;this.onclose()}};
+  const document={querySelectorAll:selector=>selector==='dialog'?[$('recap')]:[],addEventListener(){}};
+  const handlers=scripts.interface.slice(scripts.interface.indexOf('let running='),
+    scripts.interface.indexOf("$('lesson').onclick"));
+  const {showWorld,tick,discovery,experimentPlan,experimentOutcome,runTrials}=new Function('$','document',scripts.engine+handlers+`
+    let state,atlas;
+    const hover=-1,icon=()=>'',era=n=>'列国纪元'+n+'年',signed=n=>n>0?'+'+n:String(n);
+    function makeAtlas(){} function setZoom(){} function selectCountry(){}
+    function startScenes(){} function updateUI(){}
+    return {showWorld,tick,discovery,experimentPlan,experimentOutcome,runTrials};
+  `)($,document);
+  const game=createWorld([1,1,0,0,0,0],2,true,defaultRules,2);
+  showWorld(game,0);
+  assert.ok(!$('recap').open);
+  tick();
+  assert.ok($('recap').open);
+  assert.match($('recapTitle').textContent,/列国纪元2年 · 终局复盘/);
+  const honors=$('honorRows').innerHTML;
+  assert.equal(honors.match(/<tr\b/g).length,5);
+  assert.match(honors,/最佳策略.*始终敌对.*\+10 点.*最强国家.*领地最多/);
+  assert.match(honors,/最佳伙伴.*\+10 点.*和平之邦.*尚无互相示好/);
+  assert.match($('nextExperiment').textContent,/0% 提高到 10%.*始终敌对/);
+  $('recap').close();
+  assert.ok(!$('recap').open&&!$('ending').hidden&&$('play').disabled&&$('next').disabled);
+  assert.equal($('reason').textContent,'列国纪元2年 · 游戏结束');
+  assert.equal(game.turn,2);
+  $('endReview').onclick();
+  assert.ok($('recap').open);
+  $('recap').close();
+  // A second game may end immediately, before its first timer tick.
+  const quick=createWorld([0,2,0,0,0,0],2,true,{...defaultRules,randomChance:100},1);
+  showWorld(quick);
+  assert.ok($('recap').open);
+  assert.match($('recapTitle').textContent,/列国纪元1年/);
+  assert.match($('honorRows').innerHTML,/和平之邦.*2 国并列.*100% 互相示好/);
+  assert.match($('nextExperiment').textContent,/100% 降低到 90%.*平均国力值/);
+  $('recap').close();
+  const [owner,king]=game.nations;
+  owner.areas=3;owner.hp=90;king.hp=137;
+  const [fact,question]=discovery(game,recapStats(game));
+  assert.ok(fact.includes(owner.name)&&fact.includes(king.name)&&fact.includes('47 点'));
+  assert.match(question,/哪个国家更成功/);
+  king.hp=90;
+  const tie=experimentPlan(game,recapStats(game));
+  assert.match(tie.question,/并列第一/);
+  const split=[{i:0,average:120,n:1,totalHP:120},{i:1,average:80,n:1,totalHP:80}];
+  const same=[{i:0,average:100,n:1,totalHP:100},{i:1,average:100,n:1,totalHP:100}];
+  assert.equal(experimentOutcome(tie,same,split).answer,1);
+  assert.equal(experimentOutcome(tie,split,same).answer,0);
+  const all=experimentPlan(game,recapStats(game),0,90);
+  assert.equal(all.choice.p,100); // On a two-country map 90% would duplicate 100%.
+  assert.deepEqual(all.variant.counts,[2,0,0,0,0,0]);
+  assert.equal(experimentPlan(quick,recapStats(quick),1).variant,undefined);
+  const start=createWorld(initialCounts,7,true,defaultRules,0);
+  start.nations[0].strategy=0;
+  const report=recapStats(start);
+  const plan=experimentPlan(start,report,2,50);
+  assert.equal(plan.base.runs,100);
+  assert.equal(plan.base.turns,200);
+  assert.equal(plan.base.seed,7);
+  assert.deepEqual(plan.base.counts,initialCounts);
+  assert.deepEqual(plan.variant.counts,[5,5,25,6,5,4]);
+  assert.equal(experimentPlan(start,report,2,90).variant.counts[2],45);
+  assert.equal(experimentPlan(start,report,2,100).variant.counts[2],50);
+  const before=metrics(trial(initialCounts,200,7));
+  for(const test of [plan,experimentPlan(start,report)]){
+    const {base,variant}=test;
+    const pair=runTrials(7,base,variant);
+    assert.deepEqual(metrics(pair[0]),before);
+    assert.deepEqual(pair[1],trial(variant.counts,200,7,variant.rules));
+    assert.deepEqual(base.rules,defaultRules);
+    assert.equal(start.turn,0);
+  }
+  const uneven=[{i:0,n:9,totalHP:990,average:110},{i:1,n:1,totalHP:50,average:50}];
+  // Country-weighted mean is 104, not the unweighted strategy mean of 80.
+  assert.equal(experimentOutcome(all,same,uneven).answer,0);
+  assert.equal(experimentOutcome(all,uneven,same).answer,1);
+  assert.equal(experimentOutcome(all,same,split).answer,2);
+  const leader={kind:'leader',leaders:[1]};
+  assert.equal(experimentOutcome(leader,split,same).answer,0); // A tie for first counts.
+  assert.equal(experimentOutcome(leader,same,split).answer,1);
+}
 const experiment=html.match(/<dialog id="experiment"[\s\S]*?<\/dialog>/)[0];
-assert.match(experiment,/id="batchSetup"[^>]*>模拟设定<\/button>\s*<button id="run"/);
-const {worldChanges,runChanges,trialSeeds,recordResult,resultsTable}=new Function('mixColors','formatAverage','signed',
-  scripts.engine+scripts.comparison+';return {worldChanges,runChanges,trialSeeds,recordResult,resultsTable}'
+const batchRowIds=name=>experiment.split('<div class="row '+name+'">')[1].split('</div>')[0]
+  .match(/id="[^"]+"/g).map(id=>id.slice(4,-1));
+assert.deepEqual(batchRowIds('batchParams'),['runs','turns','seedNote','seedValue','seedHint']);
+assert.deepEqual(batchRowIds('batchActions'),['guessLabel','prediction','batchSetup','run']);
+const {worldChanges,runChanges,trialSeeds,recordResult,resultsTable,countWins}=new Function('mixColors','formatAverage','signed',
+  scripts.engine+scripts.comparison+';return {worldChanges,runChanges,trialSeeds,recordResult,resultsTable,countWins}'
 )([],n=>Number(n.toFixed(2)),n=>n>0?'+'+n:String(n));
 {
   const base={...defaultWorld,turns:200,runs:10,seed:0};
@@ -180,11 +255,11 @@ const {worldChanges,runChanges,trialSeeds,recordResult,resultsTable}=new Functio
   const reversed=Object.fromEntries(Object.entries(defaultRules).reverse());
   assert.deepEqual(worldChanges(base,{...base,counts:base.counts.slice(),rules:reversed}),[]);
   for(const key of Object.keys(defaultRules)){
-    const rules={...defaultRules,[key]:key==='randomEnabled'?true:defaultRules[key]+1};
-    assert.equal(worldChanges(base,{...base,rules}).length,key==='randomChance'?0:1,key);
+    const rules={...defaultRules,[key]:defaultRules[key]+1};
+    assert.equal(worldChanges(base,{...base,rules}).length,1,key);
   }
-  const enabled={...base,rules:{...defaultRules,randomEnabled:true}};
-  assert.deepEqual(worldChanges(enabled,{...enabled,rules:{...enabled.rules,randomChance:5}}),['反转概率 10% → 5%']);
+  const enabled={...base,rules:{...defaultRules,randomChance:10}};
+  assert.deepEqual(worldChanges(enabled,{...enabled,rules:{...enabled.rules,randomChance:5}}),['误会概率 10% → 5%']);
   assert.ok(worldChanges(base,{...base,duration:0}).length);
   const mix=[7,9,8,10,8,8];
   assert.equal(worldChanges(base,{...base,counts:mix}).length,2);
@@ -217,27 +292,82 @@ const {worldChanges,runChanges,trialSeeds,recordResult,resultsTable}=new Functio
   assert.match(resultsTable(history,1),/aria-sort="descending"><button data-run="1"/);
   recordResult(history,{...enabled,turns:300},[row(0,0)]);
   assert.deepEqual(history.map(r=>r.number),[2,3,4]);
-  assert.match(resultsTable(history,0),/第2次 ↓<small>反转概率 关闭 → 10%/);
+  assert.match(resultsTable(history,0),/第2次 ↓<small>误会概率 0% → 10%/);
   recordResult(history,controls,[row(0,0)]);
-  assert.match(resultsTable(history),/与第 4 次相比.*反转概率 10% → 关闭.*模拟局数 10 → 12.*随机种子 0 → 23/);
+  assert.match(resultsTable(history),/与第 4 次相比.*误会概率 10% → 0%.*模拟局数 10 → 12.*随机种子 0 → 23/);
   assert.match(resultsTable(history),/设定相同/);
   assert.doesNotMatch(resultsTable(history),/NaN|Infinity/);
+}
+// Two modest wins and one large loss can beat another strategy by win count
+// while trailing on average. Use unequal population sizes to catch total-HP ranking.
+{
+  const config={...defaultWorld,counts:[2,1,0,0,0,0],turns:200,runs:3,seed:0};
+  const stats=newStats(),history=[];
+  function world(a,b){
+    const part=newStats();
+    part[0].n=2;part[0].totalHP=a*2;
+    part[1].n=1;part[1].totalHP=b;
+    mergeStats(stats,part);
+    countWins(stats,part);
+  }
+  world(110,90);world(110,90);world(110,180);
+  const rows=metrics(stats);
+  assert.deepEqual(rows.map(r=>[r.i,r.average,r.wins]),[[1,120,1],[0,110,2]]);
+  recordResult(history,{...config,prediction:0},rows);
+  const avg=resultsTable(history);
+  assert.match(avg,/始终友善.*第 2 名.*10 点/);
+  assert.match(avg,/class="predicted".*始终友善.*你的预测/);
+  const wins=resultsTable(history,0,'wins');
+  assert.match(wins,/始终友善.*<strong>2<\/strong>.*始终敌对.*<strong>1<\/strong>/);
+  assert.match(wins,/平均国力值第 2 名/);
+  assert.equal(resultsTable(history),avg);
+  world(130,100);
+  assert.equal(metrics(stats)[0].average,metrics(stats)[1].average);
+  recordResult(history,{...config,prediction:1,runs:4},metrics(stats));
+  assert.match(resultsTable(history),/始终敌对.*并列第 1 名.*猜中了/);
+  assert.match(resultsTable(history,0,'wins'),/局数不同时不比较胜数变化/);
+  assert.match(resultsTable(history,0),/第 1 次预测.*始终友善/);
+  world(100,100);
+  assert.deepEqual(metrics(stats).map(r=>r.wins),[4,2]); // Each tied leader receives a win.
+  recordResult(history,{...config,runs:5,prediction:null},metrics(stats));
+  assert.doesNotMatch(resultsTable(history),/你的预测|第 3 次预测/);
+  assert.match(resultsTable(history,2,'wins'),/并列第一各记 1 胜/);
+}
+// A prediction is optional, can use strategy 0, and cannot target an absent strategy.
+{
+  const elements={};
+  const $=id=>elements[id]??={validity:{valid:true}};
+  const handlers=scripts.interface.slice(scripts.interface.indexOf('function refreshBatch('),
+    scripts.interface.indexOf('function randomSeed('));
+  const read=new Function('$',scripts.engine+scripts.comparison+handlers+`
+    const batchHistory=[],batchConfig={seed:0,rules:defaultRules};
+    function currentWorldSettings(){return batchConfig}
+    function ruleMode(){return '默认'}
+    return counts=>{batchConfig.counts=counts;refreshBatch();return batchInputs().prediction}
+  `)($);
+  $('runs').value=3;
+  $('turns').value=200;
+  assert.equal(read(initialCounts),null);
+  $('prediction').value='0';
+  assert.equal(read(initialCounts),0);
+  assert.equal(read([0,2,0,0,0,0]),null);
+  assert.doesNotMatch($('prediction').innerHTML,/始终友善/);
+  assert.match($('prediction').innerHTML,/先不预测.*始终敌对/);
 }
 // Exercise the real apply/close handlers with a paused world and no browser.
 {
   const elements={},restarts=[],drafts=[];
   const $=id=>elements[id]??={validity:{valid:true},close(){this.open=false;this.onclose?.()}};
-  const state={duration:200,rules:defaultRules,nations:initialCounts.flatMap((n,strategy)=>Array(n).fill({strategy}))};
+  const state={seed:4294967295,duration:200,rules:defaultRules,nations:initialCounts.flatMap((n,strategy)=>Array(n).fill({strategy}))};
   const handlers=scripts.interface.slice(scripts.interface.indexOf('function currentWorldSettings('),
     scripts.interface.indexOf('new ResizeObserver('));
   const apply=new Function('$','state','restart','fillWorld',scripts.engine+scripts.comparison+handlers+`
     function openDialog(id){$(id).open=true}
     function schedule(){}
     function checkSettings(){}
-    function randomStatus(){}
     function ruleMode(){}
     const draftCounts=policyCounts(state),draftDuration=()=>state.duration;
-    let rules;
+    let rules,autoBalance;
     function readRules(){return rules}
     return next=>{rules=next;$('apply').onclick()};
   `)($,state,(...args)=>restarts.push(args),draft=>drafts.push(draft));
@@ -245,11 +375,24 @@ const {worldChanges,runChanges,trialSeeds,recordResult,resultsTable}=new Functio
   $('batch').onclick();
   $('runs').value=4;
   $('turns').value=17;
-  $('batchSeed').valueAsNumber=0;
+  $('batchSetup').onclick();
+  const originalSeed=$('seed').valueAsNumber;
+  $('seed').valueAsNumber=-1;
+  $('newSeed').onclick();
+  const generated=$('seed').valueAsNumber;
+  assert.ok(Number.isInteger(generated)&&generated>=0&&generated<=4294967295);
+  $('settings').close();
+  $('batchSetup').onclick();
+  assert.equal($('seed').valueAsNumber,originalSeed);
+  $('seed').valueAsNumber=0;
   $('resetSettings').onclick();
-  assert.deepEqual(drafts,[defaultWorld]);
-  assert.equal($('batchSeed').valueAsNumber,0);
+  assert.deepEqual(drafts.at(-1),defaultWorld);
+  assert.equal($('seed').valueAsNumber,0);
   assert.deepEqual(restarts,[]);
+  apply(defaultRules);
+  assert.equal($('seedValue').textContent,'随机种子 0');
+  assert.equal($('seedHint').textContent,'连续模拟沿用同一组地图');
+  assert.equal($('restartNote').hidden,true);
   apply(changed);
   assert.equal($('restartNote').hidden,false);
   assert.equal($('turns').value,17);
@@ -261,7 +404,12 @@ const {worldChanges,runChanges,trialSeeds,recordResult,resultsTable}=new Functio
   apply(changed);
   assert.deepEqual(restarts,[]);
   $('experiment').close();
-  assert.deepEqual(restarts,[[initialCounts,changed,200]]);
+  assert.deepEqual(restarts,[[initialCounts,changed,200,state.seed]]);
+  $('setup').onclick();
+  assert.equal($('seed').valueAsNumber,state.seed);
+  $('seed').valueAsNumber=0;
+  apply(defaultRules);
+  assert.deepEqual(restarts[1],[initialCounts,defaultRules,200,0]);
 }
 
 // Independently rescan shared horizontal/vertical edges using current ownership.
@@ -286,6 +434,7 @@ for(const label of labels){
   assert.doesNotMatch(label,/扶桑|南越|金陵|朔方|琉球|长安/);
 }
 assert.match(html,/<div id="map">\s*<div id="ending" role="status" hidden>/);
+assert.match(html,/<button id="endReview">终局复盘<\/button>\s*<\/div>\s*<\/div>/);
 // The end notice must never take space away from the map.
 assert.match(html,/#ending\{[^}]*position:absolute/);
 const world=createWorld(initialCounts,141,true);
@@ -293,6 +442,8 @@ const opening=recapStats(world);
 assert.equal(opening.best.length,6);
 assert.equal(opening.leaders.length,50);
 assert.deepEqual(opening.milestones,[]);
+assert.deepEqual(opening.partners,[]);
+assert.deepEqual(opening.peaceful,[]);
 const {hit,pixels}=world.grid;
 assert.equal(new Set(pixels).size,51);
 assert.equal(hit(0,0),-1);
@@ -357,9 +508,12 @@ assert.deepEqual(lesson.events[0].detail,[-2,-2]);
 assert.deepEqual(student.history,[80,77,74,72]);
 assert.deepEqual(lesson.nations.find(c=>c!==student).history,[80,85,90,88]);
 assert.deepEqual(recapStats(lesson).ranked.map(r=>r.i),[1,0]);
+assert.deepEqual(recapStats(lesson).partners,[student]);
+assert.equal(recapStats(lesson).gain,8); // The neighbor received +5, +5, -2.
+assert.deepEqual(recapStats(lesson).peaceful,[]);
 
 // A reversal is independent for each side. Tit-for-tat sees the actual choice.
-const noisy={...lesson.rules,randomEnabled:true,randomChance:10};
+const noisy={...lesson.rules,randomChance:10};
 const mistakes=createWorld([0,0,2,0,0,0],2,true,noisy);
 const [first,second]=mistakes.alive;
 const rolls=[.099,.1,.1,.1,.1,.099];
@@ -383,12 +537,10 @@ const calm=createWorld(friendly,2,true,noisy);
 calm.rng=()=>.8;
 advance(calm);
 assert.ok(!calm.ended); // Two friendly nations can still make mistakes.
-for(const rules of [{...noisy,randomEnabled:false},{...noisy,randomChance:0}]){
-  calm.rules=rules;
-  calm.rng=()=>assert.fail('Disabled reversals must not consume random draws');
-  encounter(calm,...calm.alive);
-  assert.ok(!canFight(calm));
-}
+calm.rules={...noisy,randomChance:0};
+calm.rng=()=>assert.fail('Zero reversal probability must not consume random draws');
+encounter(calm,...calm.alive);
+assert.ok(!canFight(calm));
 const reversed={...noisy,randomChance:100};
 calm.rules=reversed;
 calm.rng=()=>.99;
@@ -470,7 +622,13 @@ for(const years of [1,10,100,200,500,1000]){
   assert.equal(timed.turn,years);
   const points=years===1?83:80+3+4+3*(years-2);
   assert.deepEqual(timed.alive.map(c=>c.hp),[points,points]);
-  assert.equal(recapStats(timed).strongest.length,2);
+  const review=recapStats(timed);
+  assert.equal(review.strongest.length,2);
+  assert.equal(review.gain,points-80); // Includes encounters beyond the 400-event log.
+  assert.deepEqual(review.partners,timed.nations);
+  assert.equal(review.peace,1);
+  assert.deepEqual(review.peaceful,timed.nations);
+  assert.equal(timed.nations[0].encounters,years);
   assert.equal(metrics(trial(friendly,years,2))[0].average,points);
 }
 const contest=createWorld([2,1,1,0,0,0],2,true);
@@ -615,4 +773,4 @@ assert.equal(rows.reduce((n,r)=>n+r.n,0),5000);
 assert.equal(rows.length,6);
 assert.ok(rows.every((r,i)=>r.average>=0&&(!i||rows[i-1].average>=r.average)));
 console.table(rows.map(r=>({策略:r.name,样本:r.n,平均国力值:r.average.toFixed(2)})));
-console.log('通过：接壤、结盟、吞并、年限、随机行动、敌意记忆、实时与批量一致性、终局排名。100 局中到期结束',ended,'局。');
+console.log('通过：接壤、结盟、吞并、年限、外交误会、敌意记忆、实时与批量一致性、终局排名。100 局中到期结束',ended,'局。');
