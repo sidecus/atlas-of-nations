@@ -93,8 +93,8 @@ function relation(a,b){
 }
 function strategyLabel(c){
   const k=state.king;
-  if(c.id===k?.id)return '由你决定';
-  return k&&!k.finished?'未知':strategies[c.strategy];
+  if(c.id===k?.id)return tr('由你决定');
+  return k&&!k.finished?tr('未知'):tr(strategies[c.strategy]);
 }
 function drawLink({ax,ay,bx,by},kind){
   const {mx,my}=linkControl(ax,ay,bx,by);
@@ -267,6 +267,22 @@ function drawScenes(t,labels,X,Y,focus){
 }
 reducedMotion.addEventListener('change',()=>{dirty=true});
 function labelSize(){return clamp(Math.min(vw/74,vh/51)*Math.sqrt(zoom)*Math.sqrt(60/state.n),10,16)}
+// On narrow maps, keep every capital clickable without drawing names over
+// one another. Hover and selection take priority over ordinary labels.
+let hiddenLabels=new Set();
+function crowdedLabels(labels,priority){
+  const hidden=new Set(),taken=[];
+  const capitals=labels.map(({px,py})=>centeredBox(px,py,8,8));
+  for(const label of labels){
+    if(priority.includes(label.c.id))taken.push(label.box);
+  }
+  for(const {c,box} of labels){
+    if(priority.includes(c.id))continue;
+    if(taken.some(other=>overlaps(box,other))||capitals.some(dot=>overlaps(box,dot)))hidden.add(c.id);
+    else taken.push(box);
+  }
+  return hidden;
+}
 function draw(progress){
   const {sx,sy,x,y}=view();
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#0b2133';ctx.fillRect(0,0,vw,vh);
@@ -283,6 +299,7 @@ function draw(progress){
   ctx.textAlign='center';ctx.textBaseline='top';
   drawScenes(progress,labels,X,Y,focus);
   const king=state.king,visitor=king?.pending?.other.id??king?.result?.other;
+  if(dirty)hiddenLabels=en&&vw<700?crowdedLabels(labels,[selected,hover,king?.id,visitor]):new Set();
   if(king?.pending){
     const {a,b}=king.pending;
     ctx.save();ctx.setLineDash([6,5]);ctx.strokeStyle='#ffe09e';ctx.lineWidth=2;
@@ -305,9 +322,10 @@ function draw(progress){
     }
     ctx.fillStyle=palette[c.color];ctx.strokeStyle='#111c2a';ctx.lineWidth=1.6;
     ctx.beginPath();ctx.arc(px,py,active?5:3.6,0,Math.PI*2);ctx.fill();ctx.stroke();
+    if(hiddenLabels.has(c.id))continue;
     ctx.font='600 '+size+'px "PingFang SC","Microsoft YaHei",sans-serif';
     ctx.fillStyle=active?'#ffedbd':r===0?'#c3cbd6':'#fffcf2';ctx.strokeStyle='#0a1323aa';ctx.lineWidth=3.3;
-    ctx.strokeText(c.name,px,py+9);ctx.fillText(c.name,px,py+9);
+    ctx.strokeText(tr(c.name),px,py+9,bw+4);ctx.fillText(tr(c.name),px,py+9,bw+4);
     ctx.fillStyle='#081423ed';ctx.fillRect(bx-1,by-1,bw+2,5);
     ctx.fillStyle=c.hp<=20?'#ff726b':c.hp<55?'#f4ca76':'#73e4b1';
     ctx.fillRect(bx,by,Math.max(1,Math.round(bw*c.hp/scale)),3);
@@ -315,7 +333,7 @@ function draw(progress){
     ctx.font='600 '+detailSize+'px "PingFang SC","Microsoft YaHei",sans-serif';
     ctx.fillStyle=r===0?'#aeb8c4':'#dce5ef';
     ctx.strokeStyle='#071321e6';
-    ctx.strokeText(strategy,px,by+6);ctx.fillText(strategy,px,by+6);
+    ctx.strokeText(strategy,px,by+6,bw+4);ctx.fillText(strategy,px,by+6,bw+4);
   }
 }
 let lastFrame=0,dirty=true;
@@ -331,11 +349,18 @@ function animate(t){
 function locate(x,y){
   const v=view(),mx=(x-v.x)/v.sx,my=(y-v.y)/v.sy;
   const fs=labelSize();
+  // A visible capital takes precedence over nearby text on a crowded map.
+  if(hiddenLabels.size){
+    for(const c of state.alive){
+      if(Math.hypot((mx-c.x)*v.sx,(my-c.y)*v.sy)<=6)return c.id;
+    }
+  }
   // In overlapping labels the last country drawn is on top.
   for(let i=state.alive.length-1;i>=0;i--){
     const c=state.alive[i],dx=Math.abs(mx-c.x)*v.sx,dy=(my-c.y)*v.sy;
     const size=fs+(c.id===selected||c.id===hover?2:0),detail=Math.max(10,size-2);
-    if(dy>=-6&&dy<=19+size+detail&&dx<=(dy<7?9:dy<18+size?size*2.2:detail*2+2))return c.id;
+    if(dy>=7&&hiddenLabels.has(c.id))continue;
+    if(dy>=-6&&dy<=19+size+detail&&dx<=(dy<7?9:en?size*2.6+2:dy<18+size?size*2.2:detail*2+2))return c.id;
   }
   return atlas.hit(mx,my);
 }
@@ -346,8 +371,8 @@ function tooltip(x,y){
   if(id<0){hideTip();canvas.style.cursor='grab';return}
   const c=state.nations[id],tip=$('tip');
   pointerX=x;pointerY=y;hover=id;dirty=true;canvas.style.cursor='pointer';
-  tip.innerHTML='<b>'+c.name+'</b>　<small>'+strategyLabel(c)+'</small><div class="line">国力值 '+c.hp+'<small>领地 '+c.areas+'</small></div>'+
-    (selected>=0&&selected!==id&&!state.nations[selected].dead?'<div>与'+state.nations[selected].name+' · '+relNames[relation(id,selected)?.kind||0]+'</div>':'');
+  tip.innerHTML='<b>'+tr(c.name)+'</b>　<small>'+strategyLabel(c)+'</small><div class="line">'+tr('国力值')+' '+c.hp+'<small>'+tr('领地')+' '+c.areas+'</small></div>'+
+    (selected>=0&&selected!==id&&!state.nations[selected].dead?'<div>'+(en?'With ':'与')+tr(state.nations[selected].name)+' · '+tr(relNames[relation(id,selected)?.kind||0])+'</div>':'');
   tip.style.display='block';tip.style.left=clamp(x+15,5,vw-tip.offsetWidth-5)+'px';tip.style.top=clamp(y+16,5,vh-tip.offsetHeight-5)+'px';
 }
 function bindMapControls(){
@@ -376,7 +401,7 @@ function bindMapControls(){
   $('links').onclick=()=>{
     showLinks=!showLinks;dirty=true;
     $('links').innerHTML=icon(showLinks?'eye':'hidden');
-    $('links').title=showLinks?'隐藏关系线':'显示关系线';
+    $('links').title=showLinks?tr('隐藏关系线'):tr('显示关系线');
     $('links').setAttribute('aria-pressed',showLinks);
   };
 }

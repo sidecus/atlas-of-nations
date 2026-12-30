@@ -8,14 +8,57 @@ const css = readSource('styles.css');
 // Direct file:// play requires local assets and ordered classic scripts.
 const tags = [...html.matchAll(/<script (async|defer) src="js\/(\w+)\.js"><\/script>/g)];
 assert.deepEqual(tags.filter(m=>m[1]==='async').map(m=>m[2]),['analytics']);
-assert.deepEqual(tags.filter(m=>m[1]==='defer').map(m=>m[2]),['engine','motion','atlas','comparison','king','interface','experiments']);
+assert.deepEqual(tags.filter(m=>m[1]==='defer').map(m=>m[2]),['language','engine','motion','atlas','comparison','king','interface','experiments']);
 assert.equal(html.match(/<(?:script|link|img)\b/g).length,tags.length+1);
 assert.match(html,/<link rel="stylesheet" href="styles.css">/);
 const scripts = Object.fromEntries(tags.map(m=>[m[2],readSource('js/'+m[2]+'.js')]));
+const language = scripts.language.split('\nbindLanguage();')[0];
+const core = language+scripts.engine;
 const experiments = scripts.experiments.split('\nbindExperiments();')[0];
 new Function(Object.values(scripts).join('\n'));
 const gameSource = [html,css,...Object.values(scripts)].join('\n');
 assert.doesNotMatch(gameSource, /主动结盟|始终同盟/);
+// Browser preferences use the first supported language. Explicit choices
+// survive reloads, but blocked storage must not prevent offline play.
+{
+  const choose=new Function('navigator','localStorage',language+';return preferredLanguage()');
+  assert.equal(choose({languages:['fr','zh-Hant','en-US']}),'zh');
+  assert.equal(choose({languages:['en-GB','zh-CN']}),'en');
+  assert.equal(choose({language:'fr'}),'en');
+  assert.equal(choose({language:'zh-CN'},{getItem(){throw Error('blocked')}}),'zh');
+  assert.equal(choose({language:'zh-CN'},{getItem:()=> 'en'}),'en');
+  const {tr,world,labels}=new Function(core+`
+    en=true;
+    return {tr,world:createWorld([100,0,0,0,0,0],2,true),labels:[...strategies,...descriptions,...actions,...relNames]};
+  `)();
+  const names=world.nations.map(c=>tr(c.name));
+  assert.equal(new Set(names).size,100);
+  assert.doesNotMatch([...names,...labels.map(tr)].join(' '),/\p{Script=Han}/u);
+}
+// Batches recorded in one language can be compared in the other without
+// rerunning the trials or changing their numeric results.
+{
+  const render=new Function(core+scripts.comparison+experiments+`
+    const mixColors=[],formatAverage=x=>+x.toFixed(2),signed=String;
+    const history=[],config={...defaultWorld,turns:2,runs:1,seed:0,prediction:0};
+    const world=createWorld(initialCounts,0,true,defaultRules,2);
+    advance(world);
+    const report=recapStats(world),rows=report.ranked;
+    recordResult(history,config,rows);
+    recordResult(history,{...config,turns:3},rows);
+    return english=>{
+      en=english;
+      const plan=experimentPlan(world,report,report.best[0].i);
+      return resultsTable(history)+plan.question+experimentOutcome(plan,rows,rows).detail;
+    };
+  `)();
+  const original=render(false);
+  assert.match(original,/每局年数 2 → 3/);
+  const translated=render(true);
+  assert.match(translated,/Years per game 2 → 3/);
+  assert.doesNotMatch(translated,/\p{Script=Han}/u);
+  assert.equal(render(false),original);
+}
 // Offline play must never request the hosted analytics script.
 const loadAnalytics = new Function('location','window','document',scripts.analytics);
 loadAnalytics({protocol:'file:'},{},{});
@@ -25,12 +68,12 @@ loadAnalytics({protocol:'https:'},{},{
 });
 assert.deepEqual(sources,['/_vercel/insights/script.js']);
 const {createWorld,advance,beginReign,decide,encounter,act,distribute,allocateStrategy,policyCounts,newStats,accumulate,metrics,canFight,checkEnd,initialCounts,strategies,trial,mergeStats,recapStats} =
-  new Function(scripts.engine+';return createEngine()')();
+  new Function(core+';return createEngine()')();
 assert.deepEqual(strategies,['始终友善','始终敌对','以牙还牙','我行我素','宽容以待','记仇到底']);
 assert.deepEqual(initialCounts,[8,8,8,10,8,8]);
 // The king's choice replaces only one action, even with several meetings in a year.
 {
-  const testRules={...new Function(scripts.engine+';return defaultRules')(),randomChance:10};
+  const testRules={...new Function(core+';return defaultRules')(),randomChance:10};
   const counts=[12,0,0,0,0,0];
   const normal=createWorld(counts,141,true,testRules,10);
   const played=createWorld(counts,141,true,testRules,10);
@@ -107,7 +150,7 @@ assert.deepEqual(initialCounts,[8,8,8,10,8,8]);
 }
 // Exercise map placement without a DOM. The boxes cover the full animation,
 // not just the first frame, and use the same dimensions as the canvas labels.
-const {countryLabel,planScenes}=new Function(scripts.engine+scripts.motion+';return {countryLabel,planScenes}')();
+const {countryLabel,planScenes}=new Function(core+scripts.motion+';return {countryLabel,planScenes}')();
 {
   const nations=[[70,180],[280,180],[500,180],[735,180]].map(([x,y],id)=>({id,x,y,name:'测试'}));
   const trade={turn:2,kind:1,a:0,b:1,choices:[1,1]};
@@ -174,7 +217,7 @@ const {countryLabel,planScenes}=new Function(scripts.engine+scripts.motion+';ret
   const document={getElementById:()=>({getContext:()=>ctx}),hidden:false};
   const window={innerWidth:1200,matchMedia:()=>({matches:false,addEventListener:noop})};
   const renderer=scripts.atlas.slice(0,scripts.atlas.indexOf('function locate('));
-  const frame=new Function('document','window','requestAnimationFrame',scripts.engine+scripts.motion+renderer+`
+  const frame=new Function('document','window','requestAnimationFrame',core+scripts.motion+renderer+`
     const speed=8,powerScale=()=>80;
     vw=1200;vh=880;sceneStart=0;
     const a={id:0,x:300,y:400,hp:80},b={id:1,x:900,y:400,hp:80};
@@ -190,7 +233,7 @@ const {countryLabel,planScenes}=new Function(scripts.engine+scripts.motion+';ret
   frame(207);
   assert.deepEqual(lines,[]);
 }
-const {defaultRules,defaultWorld}=new Function(scripts.engine+';return {defaultRules,defaultWorld}')();
+const {defaultRules,defaultWorld}=new Function(core+';return {defaultRules,defaultWorld}')();
 assert.deepEqual(defaultWorld,{counts:initialCounts,duration:200,rules:defaultRules});
 assert.equal(defaultRules.randomChance,0);
 assert.match(html,/<input id="randomChance" name="randomChance"[^>]*required aria-describedby="randomHint">/);
@@ -249,7 +292,7 @@ assert.equal(recap.match(/<table id="honors"[\s\S]*?<\/table>/)[0].match(/<tbody
   const handlers=scripts.interface.slice(scripts.interface.indexOf('let running='),
     scripts.interface.indexOf('const mixColors='))+scripts.interface.slice(scripts.interface.indexOf('function bindControls('),
     scripts.interface.indexOf('function bindSettings('))+experiments;
-  const {showWorld,tick,discovery,experimentPlan,experimentOutcome,runTrials}=new Function('$','document',scripts.engine+handlers+`
+  const {showWorld,tick,discovery,experimentPlan,experimentOutcome,runTrials}=new Function('$','document',core+handlers+`
     let state,atlas;
     const hover=-1,icon=()=>'',era=n=>'列国纪元'+n+'年',signed=n=>n>0?'+'+n:String(n);
     function makeAtlas(){} function setZoom(){} function selectCountry(){}
@@ -313,7 +356,7 @@ assert.equal(recap.match(/<table id="honors"[\s\S]*?<\/table>/)[0].match(/<tbody
   const before=metrics(trial(initialCounts,200,7));
   // Execute the worker payload in isolation. A broken worker can otherwise go
   // unnoticed because runBatch retries failed jobs on the main thread.
-  const source=new Function(scripts.engine+experiments+';return batchWorkerSource()')();
+  const source=new Function(core+experiments+';return batchWorkerSource()')();
   const worker={},replies=[];
   new Function('self','postMessage',source)(worker,result=>replies.push(result));
   worker.onmessage({data:[7,plan.base,null]});
@@ -343,7 +386,7 @@ const batchRowIds=name=>experiment.split('<div class="row '+name+'">')[1].split(
 assert.deepEqual(batchRowIds('batchParams'),['runs','turns','seedNote','seedValue','seedHint']);
 assert.deepEqual(batchRowIds('batchActions'),['guessLabel','prediction','batchSetup','run']);
 const {worldChanges,runChanges,trialSeeds,recordResult,resultsTable,countWins}=new Function('mixColors','formatAverage','signed',
-  scripts.engine+scripts.comparison+';return {worldChanges,runChanges,trialSeeds,recordResult,resultsTable,countWins}'
+  core+scripts.comparison+';return {worldChanges,runChanges,trialSeeds,recordResult,resultsTable,countWins}'
 )([],n=>Number(n.toFixed(2)),n=>n>0?'+'+n:String(n));
 {
   const base={...defaultWorld,turns:200,runs:10,seed:0};
@@ -437,7 +480,7 @@ const {worldChanges,runChanges,trialSeeds,recordResult,resultsTable,countWins}=n
   const $=id=>elements[id]??={validity:{valid:true}};
   const handlers=experiments.slice(experiments.indexOf('function refreshBatch('),
     experiments.indexOf('function batchWorkerSource('));
-  const read=new Function('$',scripts.engine+scripts.comparison+handlers+`
+  const read=new Function('$',core+scripts.comparison+handlers+`
     const batchHistory=[],batchConfig={seed:0,rules:defaultRules};
     function currentWorldSettings(){return batchConfig}
     function ruleMode(){return '默认'}
@@ -460,7 +503,7 @@ const {worldChanges,runChanges,trialSeeds,recordResult,resultsTable,countWins}=n
   const handlers=scripts.interface.slice(scripts.interface.indexOf('function currentWorldSettings('),
     scripts.interface.indexOf('function bindControls('))+scripts.interface.slice(scripts.interface.indexOf('function bindSettingsActions('),
     scripts.interface.indexOf('function startGame('))+experiments;
-  const apply=new Function('$','state','restart','fillWorld',scripts.engine+scripts.comparison+handlers+`
+  const apply=new Function('$','state','restart','fillWorld',core+scripts.comparison+handlers+`
     function openDialog(id){$(id).open=true}
     function schedule(){}
     function checkSettings(){}

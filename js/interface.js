@@ -1,5 +1,6 @@
 "use strict";
 const paths={
+  globe:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2c6 5 6 15 0 20-6-5-6-15 0-20',
   step:'M5 5l11 7-11 7zM19 5v14',play:'M6 4l13 8-13 8z',pause:'M7 5h2v14H7zM15 5h2v14h-2z',
   redo:'M3 4v6h6M3.5 10a9 9 0 1 1 1.3 7',
   tune:'M3 6h5m4 0h9M3 18h10m4 0h4M3 12h1m4 0h13M8 4h4v4H8zM4 10h4v4H4zM13 16h4v4h-4z',
@@ -35,31 +36,31 @@ function bar(c){
 }
 function countryRow(c,_,list){
   const place=list.findIndex(n=>n.hp===c.hp)+1;
-  return '<button class="country" data-id="'+c.id+'"><span class="place">'+place+'</span><span class="row">'+shield(c)+c.name+'</span><small>'+strategyLabel(c)+'</small>'+(c.dead?'<small style="text-align:right">已被吞并</small>':bar(c))+'</button>';
+  return '<button class="country" data-id="'+c.id+'"><span class="place">'+place+'</span><span class="row">'+shield(c)+tr(c.name)+'</span><small>'+strategyLabel(c)+'</small>'+(c.dead?'<small style="text-align:right">'+tr('已被吞并')+'</small>':bar(c))+'</button>';
 }
 function ranked(){return state.nations.slice().sort((a,b)=>b.hp-a.hp)}
-function countryLink(id){return '<button data-id="'+id+'">'+state.nations[id].name+'</button>'}
-const era=turn=>'列国纪元'+turn+'年';
+function countryLink(id){return '<button data-id="'+id+'">'+tr(state.nations[id].name)+'</button>'}
+const era=turn=>en?'Year '+turn:'列国纪元'+turn+'年';
 const signed=n=>n>0?'+'+n:''+n;
 function renderEvent(e){
   const {kind,a,b,detail}=e;
-  const title=['','互市友好',e.renewal?'续盟':'缔结同盟','爆发冲突'][kind];
+  const title=en?['','traded',e.renewal?'renewed their alliance':'formed an alliance','went to war'][kind]:['','互市友好',e.renewal?'续盟':'缔结同盟','爆发冲突'][kind];
   const style='style="color:'+relColors[kind]+'"';
   let text=countryLink(a);
-  if(kind===5)text+=' 改用 '+strategies[detail];
-  else if(kind===4)text+=' <span '+style+'>吞并</span> '+countryLink(b)+'，接收其全部领地';
+  if(kind===5)text+=(en?' switched to ':' 改用 ')+tr(strategies[detail]);
+  else if(kind===4)text+=' <span '+style+'>'+(en?'annexed':'吞并')+'</span> '+countryLink(b)+(en?' and took all its land':'，接收其全部领地');
   else{
-    text+=' 与 '+countryLink(b)+' <span '+style+'>'+title+'</span>';
-    text+='<br><small>国力值 · '+e.choices.map((choice,i)=>actions[choice]+' '+signed(detail[i])).join(' / ')+'</small>';
+    text+=(en?' and ':' 与 ')+countryLink(b)+' <span '+style+'>'+title+'</span>';
+    text+='<br><small>'+tr('国力值')+' · '+e.choices.map((choice,i)=>tr(actions[choice])+' '+signed(detail[i])).join(' / ')+'</small>';
     if(e.planned)e.planned.forEach((plan,i)=>{
       if(state.king&&!state.king.finished&&(i?b:a)!==state.king.id)return;
-      if(plan!==e.choices[i])text+='<br><small class="gold">外交误会 · '+state.nations[i?b:a].name+'从'+actions[plan]+'改为'+actions[e.choices[i]]+'</small>';
+      if(plan!==e.choices[i])text+='<br><small class="gold">'+tr('外交误会')+' · '+tr(state.nations[i?b:a].name)+(en?' · ':'从')+tr(actions[plan])+(en?' → ':'改为')+tr(actions[e.choices[i]])+'</small>';
     });
-    for(const id of e.forgave||[])text+='<br><small class="positive">'+state.nations[id].name+'原谅了对方上次的攻击，选择示好。</small>';
-    for(const id of e.grudge||[])text+='<br><small class="gold">'+state.nations[id].name+'记得对方曾经攻击过自己，选择反击。</small>';
+    for(const id of e.forgave||[])text+='<br><small class="positive">'+tr(state.nations[id].name)+(en?' forgave the last attack and cooperated.':'原谅了对方上次的攻击，选择示好。')+'</small>';
+    for(const id of e.grudge||[])text+='<br><small class="gold">'+tr(state.nations[id].name)+(en?' remembered a past attack and struck back.':'记得对方曾经攻击过自己，选择反击。')+'</small>';
     if(e.mirror!==undefined){
       const other=e.mirror===a?b:a;
-      text+='<br><small class="gold">'+state.nations[e.mirror].name+'模仿了'+state.nations[other].name+'上次对它的选择。</small>';
+      text+='<br><small class="gold">'+tr(state.nations[e.mirror].name)+(en?' copied ':'模仿了')+tr(state.nations[other].name)+(en?'’s last move against it.':'上次对它的选择。')+'</small>';
     }
   }
   return '<div class="event"><span class="badge" '+style+'>'+icon(['','friend','ally','war','flag','tune'][kind],15)+'</span><div>'+text+'</div></div>';
@@ -73,22 +74,22 @@ function updateFeed(reset=false){
     if(e.turn!==last){html+='<div class="stamp">'+era(e.turn)+'</div>';last=e.turn}
     html+=renderEvent(e);
   }
-  feed.innerHTML=html||'<div class="empty">暂无相关事件</div>';
+  feed.innerHTML=html||'<div class="empty">'+tr('暂无相关事件')+'</div>';
   feed.scrollTop=y>10?Math.max(0,y+feed.scrollHeight-old):0;
 }
-function selectCountry(id){
+function selectCountry(id,refresh=false){
   if(state.king?.id===-1&&id>=0)return takeCrown(id);
   selected=id;hideTip();
   $('leaders').hidden=id!==-1;$('details').hidden=id===-1;
-  $('eventFilter').value='';
-  $('feedTitle').textContent=id===-1?'外交纪事':'本国纪事';
+  if(!refresh)$('eventFilter').value='';
+  $('feedTitle').textContent=id===-1?tr('外交纪事'):tr('本国纪事');
   if(id>=0){
     const c=state.nations[id];
-    $('details').innerHTML='<div class="sectionHead"><h2 class="row">'+shield(c,29)+c.name+'</h2><button id="back" class="flat">返回全局 '+icon('close',15)+'</button></div>'+
+    $('details').innerHTML='<div class="sectionHead"><h2 class="row">'+shield(c,29)+tr(c.name)+'</h2><button id="back" class="flat">'+tr('返回全局')+' '+icon('close',15)+'</button></div>'+
       '<div class="line"><span id="area"></span>'+(state.king?'<small id="policyLabel"></small>':
-        '<select id="strategy" aria-label="单国策略">'+strategies.map((name,i)=>'<option value="'+i+'">'+name+'</option>').join('')+'</select>')+'</div>'+
-      '<div class="row" style="margin-top:12px"><small>国力值</small><div id="hp" style="flex:1"></div></div><svg id="history" viewBox="0 0 260 55" preserveAspectRatio="none"></svg>'+
-      '<div class="line"><b id="relationsTitle">外交关系</b><small id="relationNote"></small></div><div id="pairs" class="scroll"></div>';
+        '<select id="strategy" aria-label="'+tr('单国策略')+'">'+strategies.map((name,i)=>'<option value="'+i+'">'+tr(name)+'</option>').join('')+'</select>')+'</div>'+
+      '<div class="row" style="margin-top:12px"><small>'+tr('国力值')+'</small><div id="hp" style="flex:1"></div></div><svg id="history" viewBox="0 0 260 55" preserveAspectRatio="none"></svg>'+
+      '<div class="line"><b id="relationsTitle"></b><small id="relationNote"></small></div><div id="pairs" class="scroll"></div>';
     $('back').onclick=()=>selectCountry(-1);
     if(!state.king){
       $('strategy').value=c.strategy;
@@ -100,27 +101,28 @@ function selectCountry(id){
     }
     $('details').scrollTop=0;
   }
-  atlas.paint(id);updateUI(true);
+  if(!refresh)atlas.paint(id);
+  updateUI(!refresh);
 }
 function updateDetails(){
   const c=state.nations[selected];
   if(state.king)$('policyLabel').textContent=strategyLabel(c);
   else{
     $('strategy').disabled=!!c.dead||(state.ended&&!!state.duration);
-    $('strategy').title=descriptions[c.strategy];
+    $('strategy').title=tr(descriptions[c.strategy]);
   }
-  $('area').textContent=c.dead?era(c.dead)+'灭亡':c.areas+' 块领地 · 存续 '+state.turn+' 年';
+  $('area').textContent=c.dead?(en?'Fell in year '+c.dead:era(c.dead)+'灭亡'):en?plural(c.areas,'territory','territories')+' · '+plural(state.turn,'year'):c.areas+' 块领地 · 存续 '+state.turn+' 年';
   $('hp').innerHTML=bar(c);
   const peak=Math.max(...c.history);
   const y=hp=>52-hp*49/peak;
   const line=c.history.map((v,i)=>i*260/Math.max(1,c.history.length-1)+','+y(v)).join(' ');
-  $('history').innerHTML='<title>最近 '+c.history.length+' 次国力值记录</title><path d="M0 '+y(20)+'H260" stroke="#ff797463" stroke-dasharray="3 4"/><polygon points="0,55 '+line+' 260,55" fill="#62d7b31a"/><polyline points="'+line+'" stroke-width="1.7" stroke="#62d7b3" fill="none"/>';
-  $('relationsTitle').textContent=c.dead?'已被 '+state.nations[c.by].name+' 吞并':'外交关系';
-  $('relationNote').textContent=c.dead?'':'接壤 '+c.neighbors.size+' 国 · 我方 / 对方';
+  $('history').innerHTML='<title>'+(en?'Power over the last '+plural(c.history.length,'turn'):'最近 '+c.history.length+' 次国力值记录')+'</title><path d="M0 '+y(20)+'H260" stroke="#ff797463" stroke-dasharray="3 4"/><polygon points="0,55 '+line+' 260,55" fill="#62d7b31a"/><polyline points="'+line+'" stroke-width="1.7" stroke="#62d7b3" fill="none"/>';
+  $('relationsTitle').textContent=c.dead?(en?'Annexed by '+tr(state.nations[c.by].name):'已被 '+state.nations[c.by].name+' 吞并'):tr('外交关系');
+  $('relationNote').textContent=c.dead?'':en?plural(c.neighbors.size,'neighbor')+' · Us / Them':'接壤 '+c.neighbors.size+' 国 · 我方 / 对方';
   const pairs=c.dead?[]:state.alive.filter(b=>b!==c).map(b=>({b,k:relation(c.id,b.id)?.kind||0})).sort((a,b)=>b.k-a.k);
   $('pairs').innerHTML=pairs.map(({b,k})=>{
     const x=state.memory[c.id*state.n+b.id],y=state.memory[b.id*state.n+c.id];
-    return '<button class="pair" data-id="'+b.id+'"><span class="row">'+shield(b,16)+b.name+(c.neighbors.has(b)?'<small class="gold">邻国</small>':'')+'</span><small>'+(x?actions[x]+' / '+actions[y]:'未接触')+'</small><span style="color:'+relColors[k]+'">'+relNames[k]+'</span></button>';
+    return '<button class="pair" data-id="'+b.id+'"><span class="row">'+shield(b,16)+tr(b.name)+(c.neighbors.has(b)?'<small class="gold">'+tr('邻国')+'</small>':'')+'</span><small>'+(x?tr(actions[x])+' / '+tr(actions[y]):tr('未接触'))+'</small><span style="color:'+relColors[k]+'">'+tr(relNames[k])+'</span></button>';
   }).join('');
 }
 function updateUI(reset=false){
@@ -167,14 +169,14 @@ function schedule(){
   if(state.ended)running=false;
   $('ending').hidden=!state.ended;
   if(state.ended){
-    const reason=state.alive.length===1?'统一全境':state.duration?'游戏结束':'和平共存';
+    const reason=state.alive.length===1?tr('统一全境'):state.duration?tr('游戏结束'):tr('和平共存');
     $('reason').textContent=era(state.turn)+' · '+reason;
   }
   const waiting=state.king&&(state.king.id<0||state.king.pending||state.king.result);
   $('play').disabled=$('next').disabled=state.ended||!!waiting;
   if(running&&!waiting&&!document.querySelector('dialog[open]'))timer=setInterval(tick,1800/speed);
   $('play').innerHTML=icon(running?'pause':'play');
-  $('play').title=state.ended?'游戏结束':(running?'暂停':'继续')+'（空格）';
+  $('play').title=state.ended?tr('游戏结束'):en?(running?'Pause':'Resume')+' (Space)':(running?'暂停':'继续')+'（空格）';
   $('status').classList.toggle('paused',!running||!!waiting);
 }
 function showWorld(world,focus=-1,until=1){
@@ -192,56 +194,69 @@ function restart(counts,rules=state?.rules ?? defaultRules,duration=state?.durat
 }
 function formatAverage(n){return Number(n.toFixed(2))}
 function honorRow(label,items,result,featured=false){
-  let winners='<span class="muted">暂无</span>';
+  let winners='<span class="muted">'+tr('暂无')+'</span>';
   if(items.length){
-    const names=items.map(c=>c.name).join('、');
-    winners=items.length===1?names:'<details><summary>'+items.length+(featured?' 种策略':' 国')+'并列</summary>'+names+'</details>';
+    const names=items.map(c=>tr(c.name)).join(en?', ':'、');
+    winners=items.length===1?names:'<details><summary>'+items.length+(en?(featured?' strategies tied':' nations tied'):(featured?' 种策略':' 国')+'并列')+'</summary>'+names+'</details>';
   }
-  return '<tr'+(featured?' class="featured"':'')+'><th scope="row">'+label+'</th><td>'+winners+'</td><td>'+result+'</td></tr>';
+  return '<tr'+(featured?' class="featured"':'')+'><th scope="row">'+tr(label)+'</th><td>'+winners+'</td><td>'+result+'</td></tr>';
 }
 function discovery(s,{strongest,leaders,best,ranked,largest,highest}){
   const top=strongest[0],owner=leaders[0];
   if(s.alive.length===1){
+    if(en)return [`${tr(top.name)} united all ${largest} territories. Its power went from ${initialHP} to ${highest}.`,'Judging by power alone, was the expansion worth it?'];
     return [top.name+'统一了全部 '+largest+' 块领地，国力值从 '+initialHP+' 点变成了 '+highest+' 点。','如果只看国力值，你觉得这场扩张值得吗？'];
   }
   if(largest>1&&!leaders.some(c=>c.hp===highest)){
+    if(en)return [`${tr(owner.name)} holds ${largest} territories. ${tr(top.name)} holds only ${top.areas} but has ${highest-owner.hp} more power.`,'Which nation do you think was more successful?'];
     return [owner.name+'拥有 '+largest+' 块领地，'+top.name+'只有 '+top.areas+' 块，国力值却比'+owner.name+'高 '+(highest-owner.hp)+' 点。','你觉得哪个国家更成功？'];
   }
   const opening=s.openingStrategies[top.id];
   if(strongest.length===1&&!best.some(r=>r.i===opening)){
     const group=ranked.find(r=>r.i===opening);
+    if(en)return [`${tr(top.name)} started with ${tr(group.name)} and led with ${highest} power. Nations that started with the same strategy averaged only ${formatAverage(group.average)}.`,'Why didn’t the strongest nation’s starting strategy come first?'];
     return [top.name+'以「'+group.name+'」开局，拿到最高的 '+highest+' 点。同样开局的国家平均只有 '+formatAverage(group.average)+' 点。','为什么最强国家的开局策略没排第一？'];
   }
   if(largest===1){
     const low=s.alive.reduce((a,b)=>a.hp<b.hp?a:b);
+    if(en)return low.hp<highest?
+      [`Every nation has one territory, yet ${tr(top.name)} has ${highest-low.hp} more power than ${tr(low.name)}.`,'Compare their logs. Which meetings opened up the gap?']:
+      [`Every nation kept its territory and has ${highest} power.`,'Would the tie last if one nation changed strategy?'];
     if(low.hp<highest)return ['每国都只有一块领地，'+top.name+'的国力值却比'+low.name+'高 '+(highest-low.hp)+' 点。','看看两国的外交纪事，哪些相遇拉开了差距？'];
     return ['各国都守住了一块领地，国力值也都是 '+highest+' 点。','如果有一国换了策略，平局还会持续吗？'];
   }
   const leader=leaders.find(c=>c.hp===highest);
+  if(en)return [`${tr(leader.name)} has both the most power and the most land. Of the original ${s.n} nations, ${s.alive.length} remain.`,'Did power help this nation expand, or did expansion make it stronger?'];
   return [leader.name+'同时拿下最强国家和领地最多两项荣誉。开局的 '+s.n+' 国中，还有 '+s.alive.length+' 国存续。','你觉得是国力强才有机会扩张，还是扩张让国家变强了？'];
 }
 function review(){
   if(state.king)return showKingReport();
   const report=recapStats(state);
   const {strongest,highest,best,leaders,largest,partners,gain,peaceful,peace,ranked,milestones}=report;
-  $('recapTitle').textContent='🏆 '+era(state.turn)+' · '+(state.ended?'终局复盘':'本局复盘');
+  $('recapTitle').textContent='🏆 '+era(state.turn)+' · '+(state.ended?tr('终局复盘'):tr('本局复盘'));
   const delta=formatAverage(best[0].average-initialHP);
   $('honorRows').innerHTML=
-    honorRow('🏆 最佳策略',best,'平均收益 <strong class="'+(delta<0?'negative':'positive')+'">'+signed(delta)+' 点</strong>',true)+
-    honorRow('👑 最强国家',strongest,highest+' 点')+
-    honorRow('💰 领地最多',leaders,largest+' 块领地')+
-    honorRow('🤝 最佳伙伴',partners,gain?'为邻国带来 +'+gain+' 点':'<span class="muted">无正收益</span>')+
-    honorRow('🕊️ 和平之邦',peaceful,peace?formatAverage(peace*100)+'% 互相示好':'<span class="muted">尚无互相示好</span>');
+    honorRow('🏆 最佳策略',best,(en?'Avg. gain ':'平均收益 ')+'<strong class="'+(delta<0?'negative':'positive')+'">'+signed(delta)+(en?'':' 点')+'</strong>',true)+
+    honorRow('👑 最强国家',strongest,en?highest:highest+' 点')+
+    honorRow('💰 领地最多',leaders,en?plural(largest,'territory','territories'):largest+' 块领地')+
+    honorRow('🤝 最佳伙伴',partners,gain?(en?'+'+gain+' for neighbors':'为邻国带来 +'+gain+' 点'):'<span class="muted">'+tr('无正收益')+'</span>')+
+    honorRow('🕊️ 和平之邦',peaceful,peace?formatAverage(peace*100)+(en?'% mutual cooperation':'% 互相示好'):'<span class="muted">'+tr('尚无互相示好')+'</span>');
   const [fact,question]=discovery(state,report);
   $('discovery').innerHTML=fact+'<br><strong>'+question+'</strong>';
   if(typeof setupExperiments==='function')setupExperiments(report);
   $('reviewDetails').open=false;
-  $('reviewStats').innerHTML='<table><thead><tr><th>开局策略</th><th>国家数</th><th>平均国力值</th></tr></thead><tbody>'+
-    ranked.map(r=>'<tr><td>'+r.name+'</td><td>'+r.n+'</td><td>'+formatAverage(r.average)+'</td></tr>').join('')+
-    '</tbody></table><p>'+(state.edited?'本局中途改过策略，仍按开局分组。':'')+
+  $('reviewStats').innerHTML=(en?'<table><thead><tr><th>Starting strategy</th><th>Nations</th><th>Average power</th></tr></thead><tbody>':
+    '<table><thead><tr><th>开局策略</th><th>国家数</th><th>平均国力值</th></tr></thead><tbody>')+
+    ranked.map(r=>'<tr><td>'+tr(r.name)+'</td><td>'+r.n+'</td><td>'+formatAverage(r.average)+'</td></tr>').join('')+
+    '</tbody></table><p>'+(en?
+    (state.edited?'Some strategies changed during play. Nations are grouped by starting strategy. ':'')+
+    'Average gain is average power minus the starting '+initialHP+'. Annexed nations count as zero.</p>'+
+    '<p>Best partner measures the net power gained by neighbors in all meetings, before annexation rewards. Most peaceful measures the share of meetings where both sides cooperated. Both awards include meetings before a nation was annexed.</p>'+
+    '<h3>Conquests</h3><p>'+(milestones.map(e=>era(e.turn)+' · '+tr(e.winner)+' annexed '+tr(e.loser)+' and gained '+plural(e.size,'territory','territories')).join('<br>')||'No annexations yet.')+'</p>':
+    (state.edited?'本局中途改过策略，仍按开局分组。':'')+
     '平均收益等于平均国力值减去初始的 '+initialHP+' 点。被吞并的国家按 0 点计入平均国力值。</p>'+
     '<p>最佳伙伴看每次相遇给邻国带来的国力值净变化之和，不计吞并结算。和平之邦看互相示好的次数占该国全部相遇的比例。两项都计入各国被吞并前的表现。</p>'+
-    '<h3>领地转折</h3><p>'+(milestones.map(e=>era(e.turn)+' · '+e.winner+' 吞并 '+e.loser+'，获得 '+e.size+' 块领地').join('<br>')||'尚未发生吞并。')+'</p>';
+    '<h3>领地转折</h3><p>'+(milestones.map(e=>era(e.turn)+' · '+e.winner+' 吞并 '+e.loser+'，获得 '+e.size+' 块领地').join('<br>')||'尚未发生吞并。')+'</p>');
   openDialog('recap');
   $('summary').scrollTop=0;
 }
@@ -254,7 +269,7 @@ const combatKeys=['attack','defend','mutual'];
 function readRules(){
   return Object.fromEntries(ruleInputs.map(f=>[f.name,f.valueAsNumber]));
 }
-function ruleMode(rules){return Object.keys(defaultRules).every(k=>rules[k]===defaultRules[k])?'默认':'自定义'}
+function ruleMode(rules){return Object.keys(defaultRules).every(k=>rules[k]===defaultRules[k])?tr('默认'):tr('自定义')}
 function draftDuration(){return $('duration').value==='custom'?+$('customYears').value:+$('duration').value}
 function fillRules(rules){
   for(const f of ruleInputs)f.value=rules[f.name];
@@ -269,25 +284,25 @@ function checkSettings(){
   const seedValid=$('seed').checkValidity();
   const invalidRule=$('settings').querySelector('#gameRules input:invalid,#behavior input:invalid');
   const invalidCount=countRows.some(({number})=>!number.validity.valid);
-  let message='已分配 '+total+' / '+n+' 国';
-  if(!sizeValid)message='国家总数请填 2–100 的整数';
-  else if(!yearsValid)message='年数请填 1–10000 的整数';
-  else if(!seedValid)message='种子请填 0–4294967295 的整数';
-  else if(invalidCount)message='策略国家数请填非负整数';
-  else if(invalidRule)message=invalidRule.labels[0].textContent.trim()+' 请填 '+invalidRule.min+' 至 '+invalidRule.max+' 的整数';
-  else if(total>n)message='超出 '+(total-n)+' 国，请减少分配';
-  else if(total<n)message='还有 '+(n-total)+' 国未分配';
+  let message=en?total+' / '+n+' assigned':'已分配 '+total+' / '+n+' 国';
+  if(!sizeValid)message=en?'Enter 2–100 nations.':'国家总数请填 2–100 的整数';
+  else if(!yearsValid)message=en?'Enter 1–10,000 whole years.':'年数请填 1–10000 的整数';
+  else if(!seedValid)message=en?'Enter a whole seed from 0 to 4294967295.':'种子请填 0–4294967295 的整数';
+  else if(invalidCount)message=en?'Use nonnegative whole counts.':'策略国家数请填非负整数';
+  else if(invalidRule)message=invalidRule.labels[0].textContent.trim()+(en?' · Enter a whole number from '+invalidRule.min+' to '+invalidRule.max:' 请填 '+invalidRule.min+' 至 '+invalidRule.max+' 的整数');
+  else if(total>n)message=en?'Remove '+plural(total-n,'nation'):'超出 '+(total-n)+' 国，请减少分配';
+  else if(total<n)message=en?plural(n-total,'nation')+' left':'还有 '+(n-total)+' 国未分配';
   $('apply').disabled=!sizeValid||invalidCount||total!==n||!!invalidRule||!yearsValid||!seedValid;
   const changed=ruleInputs.filter(f=>$('gameRules').contains(f)&&f.valueAsNumber!==defaultRules[f.name]).length;
-  $('ruleStatus').textContent=$('gameRules').querySelector('input:invalid')?'输入有误':changed?'已修改 '+changed+' 项':'默认';
+  $('ruleStatus').textContent=$('gameRules').querySelector('input:invalid')?tr('输入有误'):changed?(en?changed+' changed':'已修改 '+changed+' 项'):tr('默认');
   $('sum').textContent=message;
   $('sum').className=!$('apply').disabled?'positive':sizeValid&&yearsValid&&seedValid&&!invalidCount&&!invalidRule&&total<n?'gold':'negative';
   $('even').disabled=$('clearCounts').disabled=!sizeValid;
   $('autoCounts').setAttribute('aria-pressed',autoBalance);
   $('manualCounts').setAttribute('aria-pressed',!autoBalance);
   $('autoCounts').disabled=!sizeValid;
-  $('allocationHint').textContent=autoBalance?'调整一项，其余策略按比例分配。':
-    total<n?'把剩余国家分给任意策略。':'先减少一种策略，再增加另一种。';
+  $('allocationHint').textContent=autoBalance?tr('调整一项，其余策略按比例分配。'):
+    total<n?tr('把剩余国家分给任意策略。'):tr('先减少一种策略，再增加另一种。');
   countRows.forEach(({slider,number,share,minus,plus},i)=>{
     slider.disabled=number.disabled=!sizeValid;
     const count=draftCounts[i];
@@ -297,7 +312,7 @@ function checkSettings(){
     slider.value=count;
     slider.style.setProperty('--fill',100*count/slider.max+'%');
     share.textContent=sizeValid?+(count*100/n).toFixed(1)+'%':'—';
-    slider.setAttribute('aria-valuetext',count+' 国，占比 '+share.textContent);
+    slider.setAttribute('aria-valuetext',(en?plural(count,'nation')+', ':count+' 国，占比 ')+share.textContent);
   });
   $('mix').innerHTML=sizeValid?draftCounts.map((count,i)=>'<i style="width:'+(100*count/n)+'%;background:'+mixColors[i]+'"></i>').join(''):'';
 }
@@ -332,10 +347,10 @@ function currentWorldSettings(){
   return {counts:policyCounts(state),duration:state.duration,rules:state.rules};
 }
 function openSettings(simulation){
-  $('settingsTitle').textContent=simulation?'模拟设定':'世界设定';
+  $('settingsTitle').textContent=simulation?tr('模拟设定'):tr('世界设定');
   $('gameRules').open=false;
   autoBalance=true;
-  $('apply').textContent=simulation?'应用设定':'应用并重开';
+  $('apply').textContent=simulation?tr('应用设定'):tr('应用并重开');
   $('seed').valueAsNumber=simulation?batchConfig.seed:state.seed;
   fillWorld(simulation?batchConfig:currentWorldSettings());
   openDialog('settings');
@@ -381,15 +396,15 @@ function bindControls(){
 }
 
 function bindSettings(){
-  $('counts').innerHTML=strategies.map((name,i)=>
+  $('counts').innerHTML=strategies.map(tr).map((name,i)=>
     '<div class="setting" style="--color:'+mixColors[i]+'">'+
     '<button class="strategyName" aria-describedby="strategyHint'+i+'"><i>'+icon(strategyIcons[i],17)+'</i>'+name+'</button>'+
-    '<small class="strategyHint" id="strategyHint'+i+'">'+descriptions[i]+'</small>'+
-    '<input type="range" min="0" step="1" aria-label="'+name+'国家数">'+
+    '<small class="strategyHint" id="strategyHint'+i+'">'+tr(descriptions[i])+'</small>'+
+    '<input type="range" min="0" step="1" aria-label="'+name+(en?' nations':'国家数')+'">'+
     '<span class="share"></span><div class="stepper">'+
-    '<button aria-label="减少'+name+'">'+icon('minus',15)+'</button>'+
-    '<input type="number" inputmode="numeric" min="0" required aria-label="'+name+'国家数">'+
-    '<button aria-label="增加'+name+'">'+icon('plus',15)+'</button></div></div>'
+    '<button aria-label="'+(en?'Decrease ':'减少')+name+'">'+icon('minus',15)+'</button>'+
+    '<input type="number" inputmode="numeric" min="0" required aria-label="'+name+(en?' nations':'国家数')+'">'+
+    '<button aria-label="'+(en?'Increase ':'增加')+name+'">'+icon('plus',15)+'</button></div></div>'
   ).join('');
   countRows=[...$('counts').children].map(row=>({
     slider:row.querySelector('input[type=range]'),
@@ -398,9 +413,9 @@ function bindSettings(){
   }));
   $('forgiveRule').style.setProperty('--color',mixColors[strategies.indexOf('宽容以待')]);
   $('ruleFields').innerHTML=ruleGroups.map(([group,hint,labels])=>
-    '<div class="ruleGroup"><h4>'+group+'</h4><p>'+hint+'</p><div class="ruleGrid">'+
+    '<div class="ruleGroup"><h4>'+tr(group)+'</h4><p>'+tr(hint)+'</p><div class="ruleGrid">'+
     Object.entries(labels).map(([key,label])=>
-      '<label>'+label+'<input name="'+key+'" type="number" min="'+(combatKeys.includes(key)?-100:0)+'" max="100" required></label>'
+      '<label>'+tr(label)+'<input name="'+key+'" type="number" min="'+(combatKeys.includes(key)?-100:0)+'" max="100" required></label>'
     ).join('')+'</div></div>').join('');
   ruleInputs=[...$('settings').querySelectorAll('input[name]')];
   $('gameRules').oninput=$('behavior').oninput=checkSettings;
@@ -458,13 +473,31 @@ function bindSettingsActions(){
   };
 }
 
+function refreshLanguage(){
+  setKingMode(!!state.king);
+  selectCountry(selected,true);
+  $('links').title=tr(showLinks?'隐藏关系线':'显示关系线');
+  bindSettings();
+  if(typeof bindExperiments==='function'&&batchHistory.length)showBatchResults(selectedBatch);
+  updateBatchLabel();
+  schedule();
+}
+function updateBatchLabel(loaded=document.readyState==='complete'){
+  const failed=$('batch').disabled&&loaded;
+  $('batch').title=failed?tr('多局模拟和复盘实验加载失败，请刷新页面重试'):tr('多局模拟');
+  $('batch').querySelector('span').textContent=failed?tr('模拟加载失败'):tr('多局模拟');
+}
 // This deferred script runs after the core scripts and before the optional experiments.
 // Nothing should receive input until the map has a world to display.
 function startGame(){
   const notice=document.getElementById('startup');
+  if(typeof bindLanguage!=='function'){
+    notice.textContent='游戏文件加载失败。请刷新页面，或检查离线文件是否完整。';
+    return;
+  }
   if(typeof createEngine!=='function'||typeof planScenes!=='function'||typeof bindKing!=='function'||
      typeof makeAtlas!=='function'||typeof ruleGroups==='undefined'){
-    notice.textContent='游戏文件加载失败。请刷新页面，或检查离线文件是否完整。';
+    notice.textContent=tr('游戏文件加载失败。请刷新页面，或检查离线文件是否完整。');
     return;
   }
   document.querySelectorAll('[data-icon]').forEach(el=>el.insertAdjacentHTML('afterbegin',icon(el.dataset.icon)));
@@ -478,10 +511,6 @@ function startGame(){
   requestAnimationFrame(animate);
   document.querySelector('header').inert=document.querySelector('main').inert=false;
   notice.hidden=true;
-  document.addEventListener('DOMContentLoaded',()=>{
-    if(!$('batch').disabled)return;
-    $('batch').title='多局模拟和复盘实验加载失败，请刷新页面重试';
-    $('batch').querySelector('span').textContent='模拟加载失败';
-  });
+  document.addEventListener('DOMContentLoaded',()=>updateBatchLabel(true));
 }
 startGame();

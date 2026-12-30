@@ -22,8 +22,8 @@ for(const [,asset] of source.matchAll(/<(?:script|link) [^>]*(?:src|href)="([^"]
   files.set('/'+name,path);
 }
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
-async function check(name,test){
-  const page=await browser.newPage({offline:true,viewport:{width:1380,height:880}});
+async function check(name,test,locale='zh-CN'){
+  const page=await browser.newPage({locale,offline:true,viewport:{width:1380,height:880}});
   page.setDefaultTimeout(10000);
   const errors=[];
   page.on('pageerror',error=>errors.push(error.message));
@@ -149,7 +149,7 @@ try{
     await page.click('#review');
     assert.ok(await page.isVisible('#honors')&&await page.isHidden('#lab'));
   });
-  for(const name of ['engine','motion','atlas','comparison','king','interface']){
+  for(const name of ['language','engine','motion','atlas','comparison','king','interface']){
     await check('missing '+name+' reports an error',async page=>{
       await startup(page,name,true);
       await page.waitForLoadState('domcontentloaded');
@@ -158,6 +158,84 @@ try{
       await page.keyboard.press('ArrowRight');
     });
   }
+  await check('browser language, live switching and saved preference',async page=>{
+    await page.addInitScript(()=>{Math.random=()=>0.375});
+    await page.goto(local('index.html').href);
+    await advance(page);
+    assert.equal(await page.getAttribute('html','lang'),'en');
+    assert.match(await page.title(),/Atlas of Nations/);
+    const english=async selector=>{
+      const text=await page.locator(selector).evaluate(el=>{
+        const copy=el.cloneNode(true);
+        copy.querySelector('#language')?.remove();
+        return [copy.textContent,...[...copy.querySelectorAll('[title],[aria-label]')].map(n=>n.title||n.getAttribute('aria-label'))].join(' ');
+      });
+      assert.doesNotMatch(text,/\p{Script=Han}/u,selector+' contains '+text.match(/.{0,25}\p{Script=Han}.{0,25}/u)?.[0]);
+    };
+    await english('body');
+    await page.click('#top .country');
+    await page.selectOption('#eventFilter','3');
+    await page.click('#plus');
+    await english('#details');
+    const snapshot=()=>page.evaluate(()=>[state.seed,state.turn,running,selected,zoom,$('eventFilter').value,state.nations.map(c=>[c.name,c.hp,c.strategy])]);
+    const before=await snapshot();
+    await page.click('#language');
+    assert.equal(await page.getAttribute('html','lang'),'zh-CN');
+    assert.match(await page.innerText('#details'),/国力值/);
+    assert.deepEqual(await snapshot(),before);
+    await page.reload();
+    await advance(page);
+    assert.equal(await page.getAttribute('html','lang'),'zh-CN');
+    await page.click('#language');
+    for(const [button,dialog] of [['help','rules'],['setup','settings'],['all','countries'],['review','recap'],['king','kingSetup']]){
+      await page.click('#'+button);
+      await english('#'+dialog);
+      await page.keyboard.press('Escape');
+    }
+    await page.click('#batch');
+    await page.fill('#runs','2');
+    await page.fill('#turns','3');
+    await page.click('#run');
+    await page.waitForSelector('#results table');
+    await page.fill('#turns','4');
+    await page.click('#run');
+    await page.waitForSelector('#results [data-run="1"]');
+    await english('#experiment');
+    await page.keyboard.press('Escape');
+    await page.click('#language');
+    await page.click('#batch');
+    assert.match(await page.innerText('#results'),/每局年数/);
+    await page.keyboard.press('Escape');
+    await page.click('#language');
+    await page.click('#king');
+    await page.click('#kingRandom');
+    await page.click('#skip');
+    await english('#meeting');
+    await page.click('#offer');
+    await english('#meeting');
+    await page.keyboard.press('Escape');
+    await page.click('#language');
+    await page.click('#language');
+    await page.click('#review');
+    await english('#kingReport');
+  },'en-GB');
+  await check('Chinese browser and narrow layouts',async page=>{
+    await page.goto(local('dist/index.html').href);
+    await advance(page);
+    assert.equal(await page.getAttribute('html','lang'),'zh-CN');
+    for(const width of [320,375,390,540,768,901,1024,1171,1280,1440]){
+      await page.setViewportSize({width,height:820});
+      for(let i=0;i<2;i++){
+        const layout=await page.evaluate(()=>({
+          overflow:document.documentElement.scrollWidth-innerWidth,
+          globe:$('language').getBoundingClientRect().right,
+          legend:$('legend').getBoundingClientRect().right-document.querySelector('.zoom').getBoundingClientRect().left
+        }));
+        assert.ok(layout.overflow<=0 && layout.globe<=width && layout.legend<=0,JSON.stringify({width,i,layout}));
+        await page.click('#language');
+      }
+    }
+  },'zh-TW');
   let reference;
   for(const [file,workers] of [['index.html',true],['dist/index.html',true],['index.html',false]]){
     await check(file+' offline '+(workers?'workers':'fallback'),async page=>{

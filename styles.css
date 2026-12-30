@@ -436,3 +436,78 @@ aside{display:block}#details{max-height:none}.round{gap:5px;margin-right:3px}.ro
   .headActions button{width:27px;padding:3px}
   #kingSetup .footer button{padding:7px}
 }
+
+/* The globe shows the language you can switch to. */
+#language{gap:5px;font-size:12px;color:#c3d0dd}
+html:lang(en) .brand h1{font-family:Georgia,serif;letter-spacing:.01em;white-space:nowrap}
+html:lang(en) .brand small{letter-spacing:1.55px}
+html:lang(en) .round b{order:1}
+html:lang(en) .country,html:lang(en) .listLabels{grid-template-columns:20px minmax(103px,1fr) 65px 24%;font-size:13px}
+html:lang(en) .country .row,html:lang(en) .pair .row{gap:4px}
+html:lang(en) .pair{font-size:12px;gap:4px;white-space:normal;text-align:left}
+html:lang(en) .pair .row{flex-wrap:wrap}
+html:lang(en) #settingsTitle,html:lang(en) #settings h3{letter-spacing:normal}
+html:lang(en) .strategyName{width:115px}
+html:lang(en) #behavior .line,html:lang(en) #strategyHead{flex-wrap:wrap;gap:6px}
+html:lang(en) #experiment .guess span,html:lang(en) table,html:lang(en) #honors th:first-child{white-space:normal}
+html:lang(en) .resultTable{overflow-wrap:anywhere}
+html:lang(en) .resultTable table{min-width:315px}
+html:lang(en) #lab .modeSwitch button{white-space:normal}
+html:lang(en) #rules td{padding:8px 4px}
+@media(min-width:901px) and (max-width:1270px){
+  header{padding-inline:12px;gap:6px}
+  .headActions{gap:5px}
+  .headActions button{padding:7px}
+  .speeds button{padding-inline:7px}
+  .brand{gap:6px}
+  .brand h1{font-size:21px}
+  html:lang(en) #setup span,html:lang(en) #batch span{display:none}
+}
+@media(min-width:901px) and (max-width:1040px){
+  #language span,.brand small{display:none}
+  .brand h1{font-size:18px}
+  .brand svg{width:32px}
+  .round{margin-right:0;gap:4px}
+  .round b{font-size:17px}
+  .controls{gap:3px}
+  .speeds{margin:0}
+}
+@media(max-width:790px){
+  .headActions #setup span,.headActions #batch span{display:none}
+}
+@media(max-width:540px){
+  .headActions #language span,.brand svg{display:none}
+  .brand h1{font-size:18px;letter-spacing:2px}
+  html:lang(en) .strategyName{width:100px;font-size:13px}
+  html:lang(en) #experiment .batchActions{flex-wrap:wrap}
+  html:lang(en) #experiment .guess{flex-basis:100%}
+  html:lang(en) #experiment .guess span{display:block}
+  html:lang(en) #prediction{width:auto}
+  html:lang(en) #experiment .batchActions button{flex:1}
+  html:lang(en) .metric{padding:0 6px}
+  html:lang(en) #legend{gap:6px}
+  html:lang(en) #resetSettings svg{display:none}
+  html:lang(en) #kingWorld{font-size:12px;padding-inline:4px}
+}
+@media(max-width:390px){
+  .speeds button{padding-inline:4px}
+  .round b{font-size:15px}
+  .controls .square{width:28px}
+  .brand h1{font-size:16px}
+  .headActions{gap:2px}
+  html:lang(en) #legend{gap:5px;left:5px;padding-inline:5px}
+  html:lang(en) .sample{width:10px}
+  html:lang(en) #links{padding-inline:4px}
+  html:lang(en) #metrics{left:5px}
+  html:lang(en) .metric{padding:0 5px;gap:3px}
+  html:lang(en) .metric svg{display:none}
+  html:lang(en) #kingBar{max-width:96%}
+  html:lang(en) #kingBar button{white-space:normal}
+  html:lang(en) .headActions #skip,html:lang(en) .headActions #leaveKing{padding:5px}
+}
+@media(max-width:350px){
+  .brand h1{font-size:14px;letter-spacing:1px}
+  .headActions #king{padding-inline:4px}
+  .round{font-size:11px}
+  .speeds button{padding-inline:3px}
+}

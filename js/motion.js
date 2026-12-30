@@ -1,10 +1,10 @@
 "use strict";
 // Use the same rounded coordinates for drawing and reserving label space.
 function countryLabel(c,px,py,size){
-  const bw=Math.round(size*4.3),bx=Math.round(px-bw/2),by=Math.round(py+size+12);
+  const bw=Math.round(size*(en?5.2:4.3)),bx=Math.round(px-bw/2),by=Math.round(py+size+12);
   const detailSize=Math.max(10,size-2);
   return {c,px,py,size,bw,bx,by,detailSize,
-    // The bar is wider than the name and the four-character strategy.
+    // Canvas text fits the bar with two pixels of padding per side.
     box:{left:bx-4,right:bx+bw+4,top:py+4,bottom:by+detailSize+11}};
 }
 function overlaps(a,b){
@@ -89,7 +89,7 @@ function planScenes(world,atlas,labels,X,Y,width,height,speed,focus,links,reduce
     if(!annex)scene.link={ax,ay,bx,by};
     blocked.push(scene.box);
     if(annex&&speed<=2){
-      scene.caption=b.name+' 被 '+a.name+' 吞并';
+      scene.caption=en?tr(a.name)+' annexed '+tr(b.name):b.name+' 被 '+a.name+' 吞并';
       for(const offset of [-56,26,-24,58]){
         const box=centeredBox(cx,cy+offset,156,32);
         if(fits(box)){scene.captionBox=box;blocked.push(box);break}

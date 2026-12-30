@@ -2,7 +2,11 @@
 
 一款可离线运行的外交与生存模拟游戏。各国只与陆地邻国打交道，互市、结盟、交战或吞并。你可以调整各国的外交策略，看看哪些策略能让国家积累更多国力值。
 
+Open [index.html](index.html) to play offline. The game uses the first supported language in your browser preferences, falling back to English. Use the globe icon to switch between English and Simplified Chinese without restarting. Your choice is saved when browser storage is available.
+
 ## 开始观测
+
+游戏默认使用浏览器偏好列表中排在最前的中文或英文，两者都没有时使用英文。点击顶部的地球图标即可切换语言，不会重开世界。浏览器允许本地存储时会记住你的选择。
 
 用浏览器直接打开 [index.html](index.html) 即可开始，无需安装依赖、构建或启动服务器。离线使用时，请把 `index.html`、`styles.css` 和整个 `js/` 目录放在同一个文件夹中。多局模拟和复盘实验也可以离线运行。刷新页面会清空当前进度。
 

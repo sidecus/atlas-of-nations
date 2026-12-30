@@ -7,6 +7,7 @@
 <title>想想之列国志 · 外交与生存模拟</title>
 <link rel="stylesheet" href="styles.css">
 <script async src="js/analytics.js"></script>
+<script defer src="js/language.js"></script>
 <script defer src="js/engine.js"></script>
 <script defer src="js/motion.js"></script>
 <script defer src="js/atlas.js"></script>
@@ -27,6 +28,7 @@
     <button id="restart" class="square flat" title="随机重开" data-icon="redo"></button>
   </div>
   <div class="headActions">
+    <button class="flat" id="language" data-icon="globe" title="Switch to English" aria-label="Switch to English"><span>EN</span></button>
     <button class="flat" id="help" title="玩法与规则" data-icon="help"></button>
     <button id="king" title="我要当国王" data-icon="crown"><span>我要当国王</span></button>
     <button id="skip" class="primary" hidden>跳到下一次外交</button>
@@ -78,7 +80,7 @@
 </main>
 <dialog id="kingSetup" aria-labelledby="kingTitle">
   <div class="sectionHead"><h2 id="kingTitle" class="row gold" data-icon="crown">我要当国王</h2><button data-close class="flat" data-icon="close" aria-label="关闭"></button></div>
-  <p>选一个国家，争取在终局时让它的国力值排第一。相遇时，你和邻国同时选择示好或敌对。邻国的策略到最后才揭晓。</p>
+  <p data-en="Choose a nation and try to finish with the most power. At each meeting, you and your neighbor decide at the same time whether to cooperate or attack. You’ll discover their strategy at the end.">选一个国家，争取在终局时让它的国力值排第一。相遇时，你和邻国同时选择示好或敌对。邻国的策略到最后才揭晓。</p>
   <label class="line">世界<select id="kingWorld"><option value="quick">初次尝试 · 10 国 · 100 年</option><option value="custom">沿用世界设定</option></select></label>
   <label class="line">误会概率<span class="row"><input id="kingChance" type="number" required min="0" max="100" value="0">%</span></label>
   <p id="kingHint"></p>
@@ -217,14 +219,14 @@
           <span class="row" data-icon="dice">外交误会</span>
           <label class="row">误会概率 <input id="randomChance" name="randomChance" type="number" inputmode="numeric" min="0" max="100" required aria-describedby="randomHint">%</label>
         </div>
-        <p id="randomHint">双方各自按此概率把示好变成敌对，或把敌对变成示好。设为 0% 即可关闭。</p>
+        <p id="randomHint" data-en="Each side has this chance of doing the opposite of what it intended. Set it to 0% to turn off misunderstandings.">双方各自按此概率把示好变成敌对，或把敌对变成示好。设为 0% 即可关闭。</p>
       </div>
       <div id="forgiveRule">
         <div class="line">
           <span class="row" data-icon="leaf">宽容以待</span>
           <label class="row">原谅概率 <input id="forgiveness" name="forgiveness" type="number" inputmode="numeric" min="0" max="100" required aria-describedby="forgivenessHint">%</label>
         </div>
-        <p id="forgivenessHint">若对方上次攻击了自己，按此概率示好，否则反击。原谅概率独立于误会概率。</p>
+        <p id="forgivenessHint" data-en="After an attack, this is the chance of cooperating instead of striking back. Misunderstandings apply separately.">若对方上次攻击了自己，按此概率示好，否则反击。原谅概率独立于误会概率。</p>
       </div>
     </div>
     <details id="gameRules">
@@ -240,7 +242,7 @@
 </dialog>
 <dialog id="countries">
   <div class="sectionHead"><h2>全部国家</h2><button class="flat" data-close data-icon="close" title="关闭"></button></div>
-  <p>按国力值排序。选国时点击国家即可成为国王，平时点击可查看外交记录。</p>
+  <p data-en="Ranked by power. Select a nation to view its history or, when choosing a kingdom, to rule it.">按国力值排序。选国时点击国家即可成为国王，平时点击可查看外交记录。</p>
   <div id="roster" class="scroll"></div>
 </dialog>
 <dialog id="experiment" aria-labelledby="batchTitle">
@@ -267,29 +269,29 @@
     <button id="byWins" aria-pressed="false">获胜局数</button>
   </div>
   <div id="results" class="resultTable" aria-live="polite"><div class="empty">点击「开始模拟」比较各策略的平均国力值。</div></div>
-  <p>每局结束时，按开局策略分组，算出各组的平均国力值。被吞并的国家也算在内，记 0 点。试试看，平均国力值最高的策略，获胜局数也最多吗？</p>
+  <p data-en="At the end of each game, nations are grouped by starting strategy. Annexed nations count as zero. Does the strategy with the highest average power also win the most games?">每局结束时，按开局策略分组，算出各组的平均国力值。被吞并的国家也算在内，记 0 点。试试看，平均国力值最高的策略，获胜局数也最多吗？</p>
 </dialog>
 <dialog id="rules">
   <div class="sectionHead"><h2>观测指南</h2><button class="flat" data-close data-icon="close" title="关闭"></button></div>
   <h3>我要当国王</h3>
-  <p>先在地图上选国，或随机选国。相遇时双方同时决定，选「示好」或「敌对」后才能看到结果。先看过去五次相遇，想想邻国下一次会怎么做。点击「查看地图」可查阅纪事，再点「处理外交」回来决定。</p>
-  <p>「跳到下一次外交」会快进到需要你做决定时。你能看到自己的误会，邻国的策略和误会要等到「国王复盘」才揭晓。按国力值排名，同分并列。返回观测可回到原来的世界。</p>
+  <p data-en="Pick a nation on the map or let the game choose one. Both sides decide at the same time. Look at your last five meetings and try to predict your neighbor’s move. Choose Cooperate or Attack to see the outcome. Select View map to check the log, then Decide to return.">先在地图上选国，或随机选国。相遇时双方同时决定，选「示好」或「敌对」后才能看到结果。先看过去五次相遇，想想邻国下一次会怎么做。点击「查看地图」可查阅纪事，再点「处理外交」回来决定。</p>
+  <p data-en="Next meeting skips ahead to your next decision. You can see your own misunderstandings right away. Your neighbors’ strategies and mistakes are revealed in the King’s recap. Nations rank by power and can tie. Select Observe to return to your original world.">「跳到下一次外交」会快进到需要你做决定时。你能看到自己的误会，邻国的策略和误会要等到「国王复盘」才揭晓。按国力值排名，同分并列。返回观测可回到原来的世界。</p>
   <h3>第一课 · 如果明年还会见面？</h3>
-  <p>你总是示好，邻国却总是敌对。你要是也选择敌对，自己能少损失多少？邻国还能从进攻中获益吗？</p>
-  <p>实验会替换当前进度，使用默认规则（误会概率 0%），在第二年暂停。先看本国纪事，再把本国策略改成「以牙还牙」，按 → 推进一年，看看双方的国力值变化。</p>
+  <p data-en="You always cooperate and your neighbor always attacks. How much less power would you lose if you attacked too? Would your neighbor still gain anything?">你总是示好，邻国却总是敌对。你要是也选择敌对，自己能少损失多少？邻国还能从进攻中获益吗？</p>
+  <p data-en="This replaces your current game with a two-nation world using default rules and a 0% error rate. It pauses in year 2. Read your nation’s log, switch to Tit for Tat and press → to advance one year. What happens to each nation’s power?">实验会替换当前进度，使用默认规则（误会概率 0%），在第二年暂停。先看本国纪事，再把本国策略改成「以牙还牙」，按 → 推进一年，看看双方的国力值变化。</p>
   <button id="lesson" class="primary">重开为两国实验</button>
   <h3>观察列国</h3>
-  <p>每国初始国力值 80，没有上限。国力条以当前最强国家为满格。点击领土或国名可查看该国与所有存续国的关系、调整策略。点击海面或按 Esc 返回全局。拖动地图平移，滚轮缩放。空格暂停或继续，方向键 → 单步。国名下方显示国力条和策略。悬停可查看具体国力值，选中国家后可查看与其他国家的关系。</p>
-  <p>商队过境表示互市，使者握手表示结盟，蓝色光圈提示续盟。发生冲突时，挥剑的一方选择了敌对，举盾的一方选择了示好。双方都选敌对时，两人都会挥剑。金旗标记被吞并的首都。</p>
-  <p>1× 最多同时展示两处事件，2× 只展示一处，4× 和 8× 仅显示光圈。位置不足时会简化或省略动画。放大地图或查看外交纪事可了解详情。</p>
+  <p data-en="Each nation starts with 80 power. There’s no upper limit. The strongest nation sets the scale for the power bars. Select a territory or name to see relations with all surviving nations and change strategy. Click the sea or press Esc to go back. Drag to pan and scroll to zoom. Press Space to pause or resume and → to advance one year. Power bars and strategies appear under each name. Hover for exact power.">每国初始国力值 80，没有上限。国力条以当前最强国家为满格。点击领土或国名可查看该国与所有存续国的关系、调整策略。点击海面或按 Esc 返回全局。拖动地图平移，滚轮缩放。空格暂停或继续，方向键 → 单步。国名下方显示国力条和策略。悬停可查看具体国力值，选中国家后可查看与其他国家的关系。</p>
+  <p data-en="Caravans mean trade, a handshake means a new alliance, and a blue ring marks a renewal. In a conflict, attackers swing swords and cooperators raise shields. If both attack, both swing swords. A gold flag marks an annexed capital.">商队过境表示互市，使者握手表示结盟，蓝色光圈提示续盟。发生冲突时，挥剑的一方选择了敌对，举盾的一方选择了示好。双方都选敌对时，两人都会挥剑。金旗标记被吞并的首都。</p>
+  <p data-en="At 1× you can see up to two events at once. At 2× you see one. At 4× and 8× only rings appear. Animations may be simplified or skipped when space is tight. Zoom in or check the diplomacy log for details.">1× 最多同时展示两处事件，2× 只展示一处，4× 和 8× 仅显示光圈。位置不足时会简化或省略动画。放大地图或查看外交纪事可了解详情。</p>
   <h3>外交与记忆</h3>
-  <p>首回合约四分之一、之后每回合约十三分之一的存续国发起接触。发起方随机选择一个陆地邻国，无邻国则跳过。各国同时表态，逐对结算。以牙还牙只记对方上一次对自己的行为，即使关系过期也保留记忆。</p>
-  <p>只有共用陆地边界的邻国才能接触，隔海或仅角点相接不算。双方互相示好时，若已有同盟则续盟，若处于友好期则结盟，其他情况下建立互市友好关系。只要一方敌对就会交战。</p>
+  <p data-en="About one in four surviving nations initiates contact in the first year and one in thirteen each year after that. Each initiator picks a random land neighbor and skips its turn if it has none. The two sides choose simultaneously. Each meeting is resolved in turn. Tit for Tat remembers the last move each neighbor made against it, even after their relationship expires.">首回合约四分之一、之后每回合约十三分之一的存续国发起接触。发起方随机选择一个陆地邻国，无邻国则跳过。各国同时表态，逐对结算。以牙还牙只记对方上一次对自己的行为，即使关系过期也保留记忆。</p>
+  <p data-en="Only nations that share a land border can meet. A single corner or a stretch of sea doesn’t count. If both cooperate, they begin trading. If they already trade, they become allies. Allies renew their alliance. If either side attacks, war breaks out.">只有共用陆地边界的邻国才能接触，隔海或仅角点相接不算。双方互相示好时，若已有同盟则续盟，若处于友好期则结盟，其他情况下建立互市友好关系。只要一方敌对就会交战。</p>
   <p><b>宽容以待</b>　初次相遇或对方上次示好时，自己也示好。对方上次敌对时，有 <span data-rule="forgiveness"></span>% 的机会原谅对方并示好，否则反击。原谅概率为 0% 时和「以牙还牙」一样，100% 时和「始终友善」一样。</p>
   <p><b>记仇到底</b>　对从未攻击过自己的邻国示好。只要对方曾对自己敌对过一次，即使后来示好，也会一直反击。各国分别记住每个邻国的实际行动，切换策略后仍保留记忆。</p>
   <h3>外交误会 · 误会概率 <span data-rule="randomChance"></span>%</h3>
-  <p>在「世界设定」的「外交行为」中调整误会概率。每次相遇，双方都可能因误会把示好变成敌对，或把敌对变成示好。这条规则适用于所有策略，双方发生误会的概率彼此独立。0% 按原策略行动，50% 时示好和敌对机会相等，100% 每次都反着做。外交纪事会标出误会，「以牙还牙」记住的是对方实际采取的行动。</p>
-  <p>试试把误会概率设为 10%，让两个「以牙还牙」的国家相遇。再把一方改成「宽容以待」或「记仇到底」。一次意外进攻后，哪一对更容易恢复和平？</p>
+  <p data-en="Adjust the error rate under Diplomacy in World settings. A misunderstanding flips cooperation to attack or attack to cooperation. This applies to every strategy, independently for each side. At 0% every move goes as planned. At 50% both moves are equally likely. At 100% every move is reversed. The log marks mistakes. Tit for Tat copies what the neighbor actually did.">在「世界设定」的「外交行为」中调整误会概率。每次相遇，双方都可能因误会把示好变成敌对，或把敌对变成示好。这条规则适用于所有策略，双方发生误会的概率彼此独立。0% 按原策略行动，50% 时示好和敌对机会相等，100% 每次都反着做。外交纪事会标出误会，「以牙还牙」记住的是对方实际采取的行动。</p>
+  <p data-en="Set the error rate to 10% and let two Tit for Tat nations meet. Then switch one to Forgiving or Grudger. Which pair finds it easier to make peace after an accidental attack?">试试把误会概率设为 10%，让两个「以牙还牙」的国家相遇。再把一方改成「宽容以待」或「记仇到底」。一次意外进攻后，哪一对更容易恢复和平？</p>
   <h3>行动与国力值</h3>
   <table aria-label="行动与国力值">
     <thead><tr><th>行动</th><th>国力值变化</th></tr></thead>
@@ -303,26 +305,26 @@
       <tr><td>成功吞并</td><td>胜方 +<span data-rule="bonus"></span> 及剩余国力值奖励</td></tr>
     </tbody>
   </table>
-  <p>连线随本次接触的动画一起消失。点击国家可查看当前外交关系，灰色表示中立。同盟、友好、交战分别保持 12、7、4 回合，之后回到中立。新接触会替换原关系，国力值变化只在接触时结算。</p>
+  <p data-en="Lines fade with the animation. Select a nation to see its current relations. Gray means neutral. Alliances last 12 years, trade lasts 7 and wars last 4. After that, relations return to neutral. Each meeting replaces the previous relationship. Power changes only when nations meet.">连线随本次接触的动画一起消失。点击国家可查看当前外交关系，灰色表示中立。同盟、友好、交战分别保持 12、7、4 回合，之后回到中立。新接触会替换原关系，国力值变化只在接触时结算。</p>
   <h3>吞并与共存</h3>
   <p>交战后较弱一方国力值 ≤ <span data-rule="threshold"></span> 时有 <span data-rule="chance"></span>% 概率被吞并，归零必被吞并。平手随机决定强弱。胜方接收全部领地，恢复 <span data-rule="bonus"></span> 点国力值，另加败方战后剩余国力值的 <span data-rule="conversion"></span>%（四舍五入），胜方至少保留 1 点国力值。吞并后立即按新边界更新邻国。</p>
   <h3>游戏年限与胜负</h3>
-  <p>「世界设定」显示当前世界的随机种子。保持种子和国家总数不变，重开后地图和各国位置相同。点击「换一个」可生成新种子，点击「应用并重开」后生效。</p>
-  <p>在「世界设定」选择年限，默认 200 年。限时局即使天下太平也会继续积累国力值，到期结算。选择「无限」时，所有邻国都不可能再交战就会停局。任何模式下，统一全境都会提前结束。</p>
-  <p>国力值最高的国家获胜。最佳策略按开局分组，比较各组的平均国力值，被吞并的国家计 0 点。领地最多的国家单独列出，按领地块数计算。相同成绩并列。</p>
+  <p data-en="World settings shows the current seed. Restart with the same seed and number of nations to keep the same map and starting positions. Select New seed, then Apply & restart to use a different one.">「世界设定」显示当前世界的随机种子。保持种子和国家总数不变，重开后地图和各国位置相同。点击「换一个」可生成新种子，点击「应用并重开」后生效。</p>
+  <p data-en="The default duration is 200 years. In a timed game, nations can keep gaining power during peace until time runs out. In an unlimited game, play ends when no neighbors can ever fight again. Unifying the entire map ends either type of game early.">在「世界设定」选择年限，默认 200 年。限时局即使天下太平也会继续积累国力值，到期结算。选择「无限」时，所有邻国都不可能再交战就会停局。任何模式下，统一全境都会提前结束。</p>
+  <p data-en="The nation with the most power wins. The best strategy has the highest average power among nations that started with it. Annexed nations count as zero. The nation with the most territories receives a separate award. Ties are allowed.">国力值最高的国家获胜。最佳策略按开局分组，比较各组的平均国力值，被吞并的国家计 0 点。领地最多的国家单独列出，按领地块数计算。相同成绩并列。</p>
   <h3>博弈小实验 · 下一次还会见面吗？</h3>
-  <p>一回合代表一年。每次相遇，双方都要猜对方会怎么选。假如邻国这次选择敌对，你下次会怎么做？「以牙还牙」会模仿这个邻国上次的选择，对其他邻国仍保留各自的记忆。双方一次次相遇，并根据过去的选择调整行动，这就是重复博弈。</p>
+  <p data-en="Each turn is a year. Both sides try to predict the other’s move. If a neighbor attacks today, what will you do next time? Tit for Tat copies that neighbor’s last move and keeps separate memories for every other neighbor. Meeting repeatedly and adapting to past choices is called a repeated game.">一回合代表一年。每次相遇，双方都要猜对方会怎么选。假如邻国这次选择敌对，你下次会怎么做？「以牙还牙」会模仿这个邻国上次的选择，对其他邻国仍保留各自的记忆。双方一次次相遇，并根据过去的选择调整行动，这就是重复博弈。</p>
   <h3>第一次相遇 · 收益表</h3>
-  <p>每格先看自己，再看邻国。数字是国力值的变化，未计归零和吞并。遮住一列想想，如果你知道邻国会怎么选，怎样才能保住更多国力值？</p>
+  <p data-en="Your change in power comes first, then your neighbor’s. These numbers ignore the zero floor and annexation. Cover one column. If you knew what your neighbor would do, which choice would leave you with more power?">每格先看自己，再看邻国。数字是国力值的变化，未计归零和吞并。遮住一列想想，如果你知道邻国会怎么选，怎样才能保住更多国力值？</p>
   <table><thead><tr><th>我的选择</th><th>邻国示好</th><th>邻国敌对</th></tr></thead>
     <tbody><tr><td>示好</td><td>+<span data-rule="trade"></span> / +<span data-rule="trade"></span></td><td><span data-rule="defend"></span> / <span data-rule="attack"></span></td></tr>
     <tr><td>敌对</td><td><span data-rule="attack"></span> / <span data-rule="defend"></span></td><td><span data-rule="mutual"></span> / <span data-rule="mutual"></span></td></tr></tbody>
   </table>
   <h3>下一次实验</h3>
-  <p>在复盘中先猜一猜，再点「开始实验」。改变误会概率，或在「如果人人都这样」中让更多国家采用本局的最佳策略。两组各跑 100 局，使用同一组地图。关闭实验即可回到复盘，当前世界保持不变。</p>
+  <p data-en="Make a prediction in the recap, then select Run experiment. Change the error rate or use “What if everyone did it?” to have more nations adopt the best strategy. Both groups play 100 games on the same set of maps. Close the experiment to return to the recap. Your world stays unchanged.">在复盘中先猜一猜，再点「开始实验」。改变误会概率，或在「如果人人都这样」中让更多国家采用本局的最佳策略。两组各跑 100 局，使用同一组地图。关闭实验即可回到复盘，当前世界保持不变。</p>
   <h3>多局模拟</h3>
-  <p>开始前可以预测哪种策略的平均国力值最高。结束后切换到「获胜局数」，看看它拿了几次第一。某种策略可能赢得更频繁，另一种却靠少数几次大胜取得更高的平均国力值。</p>
-  <p>多局模拟从当前世界的设定开始，策略数量包含已被吞并的国家。连续模拟默认沿用同一组开局，方便比较。在「模拟设定」中更换随机种子即可换一组开局。只有退出时世界设定仍有变化才会重开地图。单独改变模拟局数或每局年数不会重开。刷新页面会清空进度。</p>
+  <p data-en="Predict which strategy will have the highest average power. After the games, switch to Wins to see how often it came first. One strategy might win more often while another earns a higher average thanks to a few big wins.">开始前可以预测哪种策略的平均国力值最高。结束后切换到「获胜局数」，看看它拿了几次第一。某种策略可能赢得更频繁，另一种却靠少数几次大胜取得更高的平均国力值。</p>
+  <p data-en="Simulations use the current world settings and include annexed nations in the strategy counts. Each batch reuses the same starting maps for comparison. Change the seed in Simulation settings to try a new set. The world restarts only if you leave with changed world settings. Changing just the number of games or years per game won’t restart it. Refreshing clears your progress.">多局模拟从当前世界的设定开始，策略数量包含已被吞并的国家。连续模拟默认沿用同一组开局，方便比较。在「模拟设定」中更换随机种子即可换一组开局。只有退出时世界设定仍有变化才会重开地图。单独改变模拟局数或每局年数不会重开。刷新页面会清空进度。</p>
 </dialog>
 </body>
 </html>
