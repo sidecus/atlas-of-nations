@@ -35,7 +35,7 @@ function bar(c){
 }
 function countryRow(c,_,list){
   const place=list.findIndex(n=>n.hp===c.hp)+1;
-  return '<button class="country" data-id="'+c.id+'"><span class="place">'+place+'</span><span class="row">'+shield(c)+c.name+'</span><small>'+strategies[c.strategy]+'</small>'+(c.dead?'<small style="text-align:right">已被吞并</small>':bar(c))+'</button>';
+  return '<button class="country" data-id="'+c.id+'"><span class="place">'+place+'</span><span class="row">'+shield(c)+c.name+'</span><small>'+strategyLabel(c)+'</small>'+(c.dead?'<small style="text-align:right">已被吞并</small>':bar(c))+'</button>';
 }
 function ranked(){return state.nations.slice().sort((a,b)=>b.hp-a.hp)}
 function countryLink(id){return '<button data-id="'+id+'">'+state.nations[id].name+'</button>'}
@@ -52,6 +52,7 @@ function renderEvent(e){
     text+=' 与 '+countryLink(b)+' <span '+style+'>'+title+'</span>';
     text+='<br><small>国力值 · '+e.choices.map((choice,i)=>actions[choice]+' '+signed(detail[i])).join(' / ')+'</small>';
     if(e.planned)e.planned.forEach((plan,i)=>{
+      if(state.king&&!state.king.finished&&(i?b:a)!==state.king.id)return;
       if(plan!==e.choices[i])text+='<br><small class="gold">外交误会 · '+state.nations[i?b:a].name+'从'+actions[plan]+'改为'+actions[e.choices[i]]+'</small>';
     });
     for(const id of e.forgave||[])text+='<br><small class="positive">'+state.nations[id].name+'原谅了对方上次的攻击，选择示好。</small>';
@@ -76,6 +77,7 @@ function updateFeed(reset=false){
   feed.scrollTop=y>10?Math.max(0,y+feed.scrollHeight-old):0;
 }
 function selectCountry(id){
+  if(state.king?.id===-1&&id>=0)return takeCrown(id);
   selected=id;hideTip();
   $('leaders').hidden=id!==-1;$('details').hidden=id===-1;
   $('eventFilter').value='';
@@ -83,23 +85,30 @@ function selectCountry(id){
   if(id>=0){
     const c=state.nations[id];
     $('details').innerHTML='<div class="sectionHead"><h2 class="row">'+shield(c,29)+c.name+'</h2><button id="back" class="flat">返回全局 '+icon('close',15)+'</button></div>'+
-      '<div class="line"><span id="area"></span><select id="strategy" aria-label="单国策略">'+strategies.map((name,i)=>'<option value="'+i+'">'+name+'</option>').join('')+'</select></div>'+
+      '<div class="line"><span id="area"></span>'+(state.king?'<small id="policyLabel"></small>':
+        '<select id="strategy" aria-label="单国策略">'+strategies.map((name,i)=>'<option value="'+i+'">'+name+'</option>').join('')+'</select>')+'</div>'+
       '<div class="row" style="margin-top:12px"><small>国力值</small><div id="hp" style="flex:1"></div></div><svg id="history" viewBox="0 0 260 55" preserveAspectRatio="none"></svg>'+
       '<div class="line"><b id="relationsTitle">外交关系</b><small id="relationNote"></small></div><div id="pairs" class="scroll"></div>';
     $('back').onclick=()=>selectCountry(-1);
-    $('strategy').value=c.strategy;
-    $('strategy').onchange=e=>{
-      const wasEnded=state.ended;
-      c.strategy=+e.target.value;record(state,5,c,null,c.strategy);
-      checkEnd(state);updateUI(true);syncOutcome(wasEnded);
-    };
+    if(!state.king){
+      $('strategy').value=c.strategy;
+      $('strategy').onchange=e=>{
+        const wasEnded=state.ended;
+        c.strategy=+e.target.value;record(state,5,c,null,c.strategy);
+        checkEnd(state);updateUI(true);syncOutcome(wasEnded);
+      };
+    }
     $('details').scrollTop=0;
   }
   atlas.paint(id);updateUI(true);
 }
 function updateDetails(){
   const c=state.nations[selected];
-  $('strategy').disabled=!!c.dead||(state.ended&&!!state.duration);$('strategy').title=descriptions[c.strategy];
+  if(state.king)$('policyLabel').textContent=strategyLabel(c);
+  else{
+    $('strategy').disabled=!!c.dead||(state.ended&&!!state.duration);
+    $('strategy').title=descriptions[c.strategy];
+  }
   $('area').textContent=c.dead?era(c.dead)+'灭亡':c.areas+' 块领地 · 存续 '+state.turn+' 年';
   $('hp').innerHTML=bar(c);
   const peak=Math.max(...c.history);
@@ -115,6 +124,7 @@ function updateDetails(){
   }).join('');
 }
 function updateUI(reset=false){
+  if(state.king)updateKingBar();
   $('round').textContent=state.turn+(state.duration?' / '+state.duration:'');
   $('alive').textContent=state.alive.length;$('total').textContent='/ '+state.n;
   const relations=[...state.relations.values()];
@@ -125,14 +135,27 @@ function updateUI(reset=false){
   updateFeed(reset);dirty=true;
 }
 let running=true,speed=1,timer;
-function tick(){
-  const old=state.revision;
-  advance(state);
+function tick(skip=false){
+  const old=state.revision,previousEvent=state.events[0];
+  const king=state.king;
+  if(king&&(king.id<0||king.pending||king.result))return;
+  do{advance(state)}while(skip&&king&&!king.pending&&!state.ended&&!state.nations[king.id].dead);
+  if(king?.pending){
+    selectCountry(king.id);
+    openMeeting();
+    return;
+  }
   if(old!==state.revision)atlas.paint(selected);
-  startScenes();
+  const reignEnded=king&&!king.finished&&(state.ended||state.nations[king.id].dead);
+  if(reignEnded){
+    king.finished=true;
+    running=false;
+    king.endYear=state.turn;
+  }
+  if(state.events[0]!==previousEvent)startScenes();
   if(hover>=0)tooltip(pointerX,pointerY);
   updateUI();
-  if(state.ended)review();
+  if(state.ended||reignEnded)review();
 }
 // A new world or a strategy change can end the game without a timer tick.
 function syncOutcome(wasEnded=false){
@@ -147,11 +170,12 @@ function schedule(){
     const reason=state.alive.length===1?'统一全境':state.duration?'游戏结束':'和平共存';
     $('reason').textContent=era(state.turn)+' · '+reason;
   }
-  $('play').disabled=$('next').disabled=state.ended;
-  if(running&&!document.querySelector('dialog[open]'))timer=setInterval(tick,1800/speed);
+  const waiting=state.king&&(state.king.id<0||state.king.pending||state.king.result);
+  $('play').disabled=$('next').disabled=state.ended||!!waiting;
+  if(running&&!waiting&&!document.querySelector('dialog[open]'))timer=setInterval(tick,1800/speed);
   $('play').innerHTML=icon(running?'pause':'play');
   $('play').title=state.ended?'游戏结束':(running?'暂停':'继续')+'（空格）';
-  $('status').classList.toggle('paused',!running);
+  $('status').classList.toggle('paused',!running||!!waiting);
 }
 function showWorld(world,focus=-1,until=1){
   state=world;
@@ -197,6 +221,7 @@ function discovery(s,{strongest,leaders,best,ranked,largest,highest}){
   return [leader.name+'同时拿下最强国家和领地最多两项荣誉。开局的 '+s.n+' 国中，还有 '+s.alive.length+' 国存续。','你觉得是国力强才有机会扩张，还是扩张让国家变强了？'];
 }
 function review(){
+  if(state.king)return showKingReport();
   const report=recapStats(state);
   const {strongest,highest,best,leaders,largest,partners,gain,peaceful,peace,ranked,milestones}=report;
   $('recapTitle').textContent='🏆 '+era(state.turn)+' · '+(state.ended?'终局复盘':'本局复盘');
@@ -220,7 +245,7 @@ function review(){
   openDialog('recap');
   $('summary').scrollTop=0;
 }
-function step(){if(state.ended)return;running=false;schedule();tick()}
+function step(){if($('next').disabled)return;running=false;schedule();tick()}
 function openDialog(id){$(id).showModal();schedule()}
 const mixColors=['#60c8a7','#ed827c','#b8a1e1','#d9ba76','#83b883','#c88662'];
 const strategyIcons=['friend','war','mirror','dice','leaf','guard'];
@@ -437,7 +462,7 @@ function bindSettingsActions(){
 // Nothing should receive input until the map has a world to display.
 function startGame(){
   const notice=document.getElementById('startup');
-  if(typeof createEngine!=='function'||typeof planScenes!=='function'||
+  if(typeof createEngine!=='function'||typeof planScenes!=='function'||typeof bindKing!=='function'||
      typeof makeAtlas!=='function'||typeof ruleGroups==='undefined'){
     notice.textContent='游戏文件加载失败。请刷新页面，或检查离线文件是否完整。';
     return;
@@ -448,6 +473,7 @@ function startGame(){
   bindMapControls();
   bindControls();
   bindSettings();
+  bindKing();
   new ResizeObserver(()=>{resize();dirty=true}).observe(canvas);
   requestAnimationFrame(animate);
   document.querySelector('header').inert=document.querySelector('main').inert=false;

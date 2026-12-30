@@ -359,3 +359,80 @@ main{display:block;height:auto}#map{height:clamp(410px,72vw,650px)}aside{border-
 aside{display:block}#details{max-height:none}.round{gap:5px;margin-right:3px}.round b{font-size:17px}.controls{gap:3px}.speeds{margin:0 1px}.speeds button{padding:5px 6px}.square{width:32px;height:32px}
 #map{height:clamp(390px,56dvh,520px)}.headActions button span,#compass{display:none}.metric{padding:0 9px;gap:5px}.metric svg{width:14px}.metric b{font-size:15px}.key{gap:4px;font-size:11px}.sample{width:14px}.sample:after{left:4px}#legend{gap:8px}#links{padding-left:8px}dialog{padding:16px}.footer{flex-wrap:wrap}section{padding:16px}
 }
+
+/* King mode keeps the map visible while both sides choose. */
+#king{color:var(--gold);border-color:#edcc9066;background:#edcc900a}
+#king:hover{background:#edcc901c}
+#kingBar{position:absolute;top:20px;right:16px;display:flex;align-items:center;gap:12px;padding:9px 12px;font-size:13px}
+#kingBar button{font-size:12px;padding:4px 8px}
+#kingBar:not([hidden])~#viewport #compass,#kingBar:not([hidden])~#viewport #hint{display:none}
+#kingBar:has(#chooseRandom:not([hidden]))~#viewport #metrics{display:none}
+#kingBar:has(#chooseRandom:not([hidden])){left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:96%;text-align:center}
+#kingBar:has(#chooseRandom:not([hidden])) #kingPower{display:none}
+#kingSetup,#kingReport,#abdicate{width:min(94vw,480px)}
+#kingSetup label{margin:14px 0}
+#kingWorld{max-width:80%}
+#kingReport .footer,#kingSetup .footer{justify-content:flex-end;flex-wrap:wrap}
+#kingSummary .line{padding:14px 12px;background:#edcc900a;border:1px solid #edcc9038;border-radius:10px;gap:10px;flex-wrap:wrap}
+#kingRecords details{border-top:1px solid var(--line);padding:10px 2px}
+#kingRecords summary,#meeting summary{cursor:pointer;color:var(--gold);font-size:13px}
+#meeting{margin:auto 12px auto auto;width:clamp(314px,24vw,378px);padding:18px;border-color:#967e51;box-shadow:0 14px 48px #03081188;background:linear-gradient(155deg,#1b3140,#111d2a 65%)}
+#meeting::backdrop{background:#030a131f;backdrop-filter:none}
+#meeting .sectionHead{margin-bottom:6px}
+#meeting .flat{font-size:12px}
+#meetingTitle{color:#ffebbc;font:700 21px/1.5 var(--serif)}
+#delegates{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+#delegates>div{background:#08142080;padding:10px;border-radius:9px;display:grid;gap:5px;color:#b2c2d1;font-size:13px}
+#delegates strong{font-size:18px;color:var(--ink)}
+#delegates b{font-size:14px;color:var(--gold)}
+#meetingNote{line-height:1.7;color:#e1eaf0;font-size:14px}
+#meeting details{margin-top:12px}
+#meeting table,#kingReport table{font-size:12px;margin:4px 0}
+#meeting td,#meeting th,#kingReport td,#kingReport th{padding:5px 2px}
+#meeting .footer{margin-top:14px;padding-top:12px}
+#meeting .footer button{flex:1;min-height:42px;font-weight:600}
+#offer{background:#16483f;color:#a7ffdb;border-color:#62d7b37a}
+#strike{background:#502a30;color:#ffc4bc;border-color:#ff827e7a}
+#offer:hover,#strike:hover{filter:brightness(1.25)}
+@media(min-width:901px) and (max-width:1190px){
+  .headActions{gap:5px}
+  .headActions button{padding:8px}
+  .brand small{display:none}
+  .brand h1{font-size:21px}
+}
+@media(min-width:901px) and (max-width:1170px){
+  .headActions #setup span,.headActions #batch span{display:none}
+  .headActions #skip,.headActions #leaveKing{width:auto;font-size:12px}
+}
+@container (max-width:640px){
+  #kingBar{top:10px;right:10px;gap:7px;padding:8px}
+  #kingBar:not([hidden])~#viewport #metrics{display:none}
+}
+@media(max-width:900px){
+  #meeting{margin:auto auto 12px;width:min(94vw,460px);max-height:84dvh}
+  #meeting::backdrop{background:#030a1359}
+  #kingBar{top:10px}
+}
+@media(max-width:700px){
+  .headActions button span{display:none}
+  .headActions #king,.headActions #skip,.headActions #leaveKing{width:auto;font-size:12px;padding:7px}
+  #king span{display:inline}
+  header:has(#leaveKing:not([hidden])) .brand{display:none}
+  header:has(#leaveKing:not([hidden])) .headActions{width:100%;justify-content:space-between}
+  #meeting{padding:14px}
+  #kingReport .footer button{font-size:13px;padding:7px}
+}
+@media(max-width:480px){
+  header{padding-inline:9px;gap:7px}
+  .brand{gap:4px}
+  .brand h1{font-size:18px;letter-spacing:2px}
+  .headActions button{width:31px;padding:5px}
+  #king svg{display:none}
+  #kingBar{font-size:12px}
+}
+@media(max-width:375px){
+  .brand svg{display:none}
+  .headActions{gap:3px}
+  .headActions button{width:27px;padding:3px}
+  #kingSetup .footer button{padding:7px}
+}

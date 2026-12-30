@@ -215,6 +215,7 @@ function createEngine(){
     const chance=s.rules.randomChance;
     for(const a of s.alive){
       if(!a.neighbors.size)continue;
+      if(a.id===s.king?.id)return true;
       if(chance>0&&chance<100)return true;
       // A grudge is permanent, so even at 100% reversal we can decide per pair.
       if(a.strategy===5){
@@ -256,13 +257,14 @@ function createEngine(){
     }
     return event;
   }
-  function encounter(s,a,b){
+  function encounter(s,a,b,choice){
     if(!a.neighbors.has(b))return;
     const ab=a.id*s.n+b.id,ba=b.id*s.n+a.id;
     const lastB=s.memory[ba],lastA=s.memory[ab];
     const grudgeA=s.everHostile[ba],grudgeB=s.everHostile[ab];
-    const planA=act(a.strategy,lastB,s.rng,s.rules.forgiveness,grudgeA);
-    const planB=act(b.strategy,lastA,s.rng,s.rules.forgiveness,grudgeB);
+    // Neither decision can use the other side's current choice.
+    const planA=a.id===s.king?.id?choice:act(a.strategy,lastB,s.rng,s.rules.forgiveness,grudgeA);
+    const planB=b.id===s.king?.id?choice:act(b.strategy,lastA,s.rng,s.rules.forgiveness,grudgeB);
     const chance=s.rules.randomChance;
     const x=resolveAction(planA,chance,s.rng),y=resolveAction(planB,chance,s.rng);
     const war=x===3||y===3;
@@ -280,24 +282,27 @@ function createEngine(){
       a.hp+=gain;b.hp+=gain;
     }
     s.relations.set(key,{a,b,kind,until:s.turn+durations[kind]});
+    let event;
     if(s.live){
       // Keep full-game totals before annexation. The event lists only retain recent encounters.
       a.encounters++;b.encounters++;
       if(!war){a.friendly++;b.friendly++}
       a.neighborGain+=b.hp-oldB;b.neighborGain+=a.hp-oldA;
-      const event=record(s,kind,a,b,[a.hp-oldA,b.hp-oldB],kind===2&&previous.kind===2);
+      event=record(s,kind,a,b,[a.hp-oldA,b.hp-oldB],kind===2&&previous.kind===2);
       event.choices=[x,y];
       if(x!==planA||y!==planB)event.planned=[planA,planB];
-      if(a.strategy===4&&lastB===3&&planA===1&&x===1)(event.forgave??=[]).push(a.id);
-      if(b.strategy===4&&lastA===3&&planB===1&&y===1)(event.forgave??=[]).push(b.id);
-      if(a.strategy===5&&grudgeA&&x===3)(event.grudge??=[]).push(a.id);
-      if(b.strategy===5&&grudgeB&&y===3)(event.grudge??=[]).push(b.id);
-      if(a.strategy===2&&lastB&&x===planA)event.mirror=a.id;
-      else if(b.strategy===2&&lastA&&y===planB)event.mirror=b.id;
+      if(!s.king){
+        if(a.strategy===4&&lastB===3&&planA===1&&x===1)(event.forgave??=[]).push(a.id);
+        if(b.strategy===4&&lastA===3&&planB===1&&y===1)(event.forgave??=[]).push(b.id);
+        if(a.strategy===5&&grudgeA&&x===3)(event.grudge??=[]).push(a.id);
+        if(b.strategy===5&&grudgeB&&y===3)(event.grudge??=[]).push(b.id);
+        if(a.strategy===2&&lastB&&x===planA)event.mirror=a.id;
+        else if(b.strategy===2&&lastA&&y===planB)event.mirror=b.id;
+      }
     }
-    if(kind!==3||Math.min(a.hp,b.hp)>r.threshold)return;
+    if(kind!==3||Math.min(a.hp,b.hp)>r.threshold)return event;
     const [winner,loser]=a.hp>b.hp||(a.hp===b.hp&&s.rng()<.5)?[a,b]:[b,a];
-    if(loser.hp>0&&s.rng()>=r.chance/100)return;
+    if(loser.hp>0&&s.rng()>=r.chance/100)return event;
     const reward=r.bonus+Math.round(loser.hp*r.conversion/100);
     loser.dead=s.turn;loser.by=winner.id;loser.hp=0;
     s.alive.splice(s.alive.indexOf(loser),1);
@@ -309,20 +314,56 @@ function createEngine(){
     s.revision++;
     for(const [key,r] of s.relations)if(r.a===loser||r.b===loser)s.relations.delete(key);
     if(s.live)record(s,4,winner,loser);
+    return event;
+  }
+  function beginReign(s,id){
+    if(s.turn||!s.live||!s.nations[id]?.neighbors.size)return;
+    s.king={id,log:[],pending:null,result:null,finished:false};
+  }
+  function decide(s,choice){
+    const k=s.king;
+    if(!k?.pending||![1,3].includes(choice))return;
+    const {a,b}=k.pending,me=s.nations[k.id],other=a===me?b:a;
+    const mine=k.id*s.n+other.id,theirs=other.id*s.n+k.id;
+    const before=[me.hp,other.hp];
+    const event=encounter(s,a,b,choice);
+    const theirsPlanned=event.planned?.[a===me?1:0]??s.memory[theirs];
+    k.result={turn:s.turn,other:other.id,kind:event.kind,renewal:event.renewal,
+      mine:s.memory[mine],theirs:s.memory[theirs],choice,theirsPlanned,
+      before,after:[me.hp,other.hp]};
+    k.log.push(k.result);
+    k.pending=null;
+    return k.result;
   }
   function advance(s){
     if(s.ended)return;
-    s.turn++;
-    for(const [key,r] of s.relations)if(r.until<=s.turn)s.relations.delete(key);
-    const count=Math.max(1,Math.round(s.alive.length/(s.turn===1?4:13)));
-    for(let i=0;i<count&&s.alive.length>1;i++){
+    const k=s.king;
+    if(k?.pending||k?.result||k?.id===-1)return;
+    // A decision can interrupt even the final encounter of a year. Zero
+    // remaining encounters still means we owe that year's history and end check.
+    let remaining=k?.remaining;
+    if(remaining===undefined){
+      s.turn++;
+      for(const [key,r] of s.relations)if(r.until<=s.turn)s.relations.delete(key);
+      remaining=Math.max(1,Math.round(s.alive.length/(s.turn===1?4:13)));
+    }
+    while(remaining>0&&s.alive.length>1){
+      remaining--;
       const a=s.alive[Math.floor(s.rng()*s.alive.length)];
       if(!a.neighbors.size)continue;
-      let k=Math.floor(s.rng()*a.neighbors.size);
+      let index=Math.floor(s.rng()*a.neighbors.size);
       for(const b of a.neighbors){
-        if(k--===0){encounter(s,a,b);break}
+        if(index--!==0)continue;
+        if(k&&(a.id===k.id||b.id===k.id)){
+          k.remaining=remaining;
+          k.pending={a,b,other:a.id===k.id?b:a};
+          return;
+        }
+        encounter(s,a,b);
+        break;
       }
     }
+    if(k)k.remaining=undefined;
     if(s.live)for(const c of s.nations){
       if(c.dead&&c.dead!==s.turn)continue;
       c.history.push(c.hp);
@@ -370,7 +411,7 @@ function createEngine(){
     strategies,defaultRules,initialCounts,descriptions,relNames,relColors,actions,
     sum,clamp,randomGenerator,distribute,allocateStrategy,shuffle,W,H,
     defaultDuration,initialHP,defaultWorld,createWorld,recapStats,policyCounts,
-    checkEnd,record,advance,newStats,runTrials,mergeStats,metrics,
+    checkEnd,record,advance,beginReign,decide,newStats,runTrials,mergeStats,metrics,
     act,encounter,canFight,accumulate,trial
   };
 }
@@ -379,5 +420,5 @@ const {
   strategies,defaultRules,initialCounts,descriptions,relNames,relColors,actions,
   sum,clamp,randomGenerator,distribute,allocateStrategy,shuffle,W,H,
   defaultDuration,initialHP,defaultWorld,createWorld,recapStats,policyCounts,
-  checkEnd,record,advance,newStats,runTrials,mergeStats,metrics
+  checkEnd,record,advance,beginReign,decide,newStats,runTrials,mergeStats,metrics
 }=createEngine();

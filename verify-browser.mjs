@@ -149,7 +149,7 @@ try{
     await page.click('#review');
     assert.ok(await page.isVisible('#honors')&&await page.isHidden('#lab'));
   });
-  for(const name of ['engine','motion','atlas','comparison','interface']){
+  for(const name of ['engine','motion','atlas','comparison','king','interface']){
     await check('missing '+name+' reports an error',async page=>{
       await startup(page,name,true);
       await page.waitForLoadState('domcontentloaded');

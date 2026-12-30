@@ -8,7 +8,7 @@ const css = readSource('styles.css');
 // Direct file:// play requires local assets and ordered classic scripts.
 const tags = [...html.matchAll(/<script (async|defer) src="js\/(\w+)\.js"><\/script>/g)];
 assert.deepEqual(tags.filter(m=>m[1]==='async').map(m=>m[2]),['analytics']);
-assert.deepEqual(tags.filter(m=>m[1]==='defer').map(m=>m[2]),['engine','motion','atlas','comparison','interface','experiments']);
+assert.deepEqual(tags.filter(m=>m[1]==='defer').map(m=>m[2]),['engine','motion','atlas','comparison','king','interface','experiments']);
 assert.equal(html.match(/<(?:script|link|img)\b/g).length,tags.length+1);
 assert.match(html,/<link rel="stylesheet" href="styles.css">/);
 const scripts = Object.fromEntries(tags.map(m=>[m[2],readSource('js/'+m[2]+'.js')]));
@@ -24,10 +24,87 @@ loadAnalytics({protocol:'https:'},{},{
   createElement:()=>({}), head:{appendChild:script=>sources.push(script.src)}
 });
 assert.deepEqual(sources,['/_vercel/insights/script.js']);
-const {createWorld,advance,encounter,act,distribute,allocateStrategy,policyCounts,newStats,accumulate,metrics,canFight,checkEnd,initialCounts,strategies,trial,mergeStats,recapStats} =
+const {createWorld,advance,beginReign,decide,encounter,act,distribute,allocateStrategy,policyCounts,newStats,accumulate,metrics,canFight,checkEnd,initialCounts,strategies,trial,mergeStats,recapStats} =
   new Function(scripts.engine+';return createEngine()')();
 assert.deepEqual(strategies,['始终友善','始终敌对','以牙还牙','我行我素','宽容以待','记仇到底']);
 assert.deepEqual(initialCounts,[8,8,8,10,8,8]);
+// The king's choice replaces only one action, even with several meetings in a year.
+{
+  const testRules={...new Function(scripts.engine+';return defaultRules')(),randomChance:10};
+  const counts=[12,0,0,0,0,0];
+  const normal=createWorld(counts,141,true,testRules,10);
+  const played=createWorld(counts,141,true,testRules,10);
+  const player=played.alive.find(c=>c.neighbors.size);
+  beginReign(played,player.id);
+  // Force all three encounters in year 1 to involve the same player.
+  for(const w of [normal,played]){
+    const rng=w.rng;
+    const rolls=Array.from({length:3},()=>[(player.id+.5)/12,0,.099,.10]).flat();
+    w.rng=()=>rolls.length?rolls.shift():rng();
+  }
+  for(let year=1;year<=10;year++){
+    advance(normal);advance(played);
+    while(played.king.pending){
+      const pending=played.king.pending;
+      const before=played.alive.map(c=>c.hp);
+      advance(played);
+      assert.equal(played.king.pending,pending);
+      assert.equal(decide(played,2),undefined);
+      assert.deepEqual(played.alive.map(c=>c.hp),before);
+      const result=decide(played,1);
+      if(year===1)assert.deepEqual([result.choice,result.mine,result.theirs],[1,3,1]);
+      assert.equal(decide(played,3),undefined);
+      advance(played);
+      assert.equal(played.king.result,result);
+      played.king.result=null;
+      advance(played);
+    }
+    if(year===1)assert.equal(played.king.log.length,3);
+    assert.equal(played.turn,year);
+    assert.deepEqual(played.memory,normal.memory);
+    assert.deepEqual(played.alive.map(c=>c.history),normal.alive.map(c=>c.history));
+  }
+  assert.ok(played.ended);
+}
+{
+  const w=createWorld([0,0,2,0,0,0],2,true,undefined,3);
+  beginReign(w,1);
+  w.rng=()=>0; // Player is on the receiving side.
+  for(const [mine,theirs] of [[3,1],[1,3],[1,1]]){
+    advance(w);
+    assert.equal(w.king.pending.b.id,1);
+    const result=decide(w,mine);
+    assert.equal(result.theirs,theirs); // Mirrors the previous order, never the current one.
+    w.king.result=null;
+    advance(w);
+  }
+  assert.equal(w.turn,3);
+  assert.ok(w.ended);
+  assert.equal(w.king.log.length,3);
+}
+{
+  const w=createWorld([2,0,0,0,0,0],2,true,undefined,100);
+  beginReign(w,0);
+  for(let i=0;i<100;i++){
+    advance(w);decide(w,1);w.king.result=null;advance(w);
+  }
+  assert.equal(w.king.log.length,100);
+  assert.equal(w.nations[0].events.length,80); // The full recap does not rely on this capped list.
+  assert.equal(w.king.log[99].after[0],381);
+}
+{
+  const w=createWorld([0,2,0,0,0,0],2,true);
+  beginReign(w,1);
+  w.nations[1].hp=1;
+  advance(w);
+  const result=decide(w,1);
+  assert.deepEqual(result.after,[0,95]);
+  assert.equal(w.king.log.length,1);
+  w.king.result=null;
+  advance(w);
+  assert.ok(w.ended);
+  assert.equal(w.nations[1].dead,1);
+}
 // Exercise map placement without a DOM. The boxes cover the full animation,
 // not just the first frame, and use the same dimensions as the canvas labels.
 const {countryLabel,planScenes}=new Function(scripts.engine+scripts.motion+';return {countryLabel,planScenes}')();

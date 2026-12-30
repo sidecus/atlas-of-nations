@@ -11,6 +11,7 @@
 <script defer src="js/motion.js"></script>
 <script defer src="js/atlas.js"></script>
 <script defer src="js/comparison.js"></script>
+<script defer src="js/king.js"></script>
 <script defer src="js/interface.js"></script>
 <script defer src="js/experiments.js"></script>
 </head>
@@ -27,6 +28,9 @@
   </div>
   <div class="headActions">
     <button class="flat" id="help" title="玩法与规则" data-icon="help"></button>
+    <button id="king" title="我要当国王" data-icon="crown"><span>我要当国王</span></button>
+    <button id="skip" class="primary" hidden>跳到下一次外交</button>
+    <button id="leaveKing" hidden>返回观测</button>
     <button id="setup" title="世界设定" data-icon="tune"><span>世界设定</span></button>
     <button id="batch" title="正在加载多局模拟…" class="primary" data-icon="chart" disabled><span>多局模拟</span></button>
   </div>
@@ -34,6 +38,11 @@
 <main inert>
   <div id="map">
     <div id="ending" role="status" hidden><div class="line"><b id="reason"></b><button id="endReview">终局复盘</button></div></div>
+    <div id="kingBar" class="glass" hidden>
+      <span class="row gold" data-icon="crown"><b id="kingName"></b></span>
+      <span id="kingPower"></span>
+      <button id="chooseRandom" hidden>随机选国</button>
+    </div>
     <div id="viewport">
       <canvas id="world" aria-label="世界地图，点击国家查看详情，滚轮缩放，拖动平移"></canvas>
       <div id="metrics" class="glass">
@@ -67,6 +76,45 @@
     </section>
   </aside>
 </main>
+<dialog id="kingSetup" aria-labelledby="kingTitle">
+  <div class="sectionHead"><h2 id="kingTitle" class="row gold" data-icon="crown">我要当国王</h2><button data-close class="flat" data-icon="close" aria-label="关闭"></button></div>
+  <p>选一个国家，争取在终局时让它的国力值排第一。相遇时，你和邻国同时选择示好或敌对。邻国的策略到最后才揭晓。</p>
+  <label class="line">世界<select id="kingWorld"><option value="quick">初次尝试 · 10 国 · 100 年</option><option value="custom">沿用世界设定</option></select></label>
+  <label class="line">误会概率<span class="row"><input id="kingChance" type="number" required min="0" max="100" value="0">%</span></label>
+  <p id="kingHint"></p>
+  <div class="footer"><button id="kingRandom" data-icon="dice">随机选国</button><button id="kingPick" class="primary" data-icon="crown">在地图上选</button></div>
+</dialog>
+<dialog id="meeting" aria-labelledby="meetingTitle">
+  <div class="sectionHead"><small id="visitNumber"></small><button data-close class="flat" aria-label="查看地图">查看地图</button></div>
+  <h2 id="meetingTitle"></h2>
+  <div id="delegates"></div>
+  <div id="meetingNote" role="status"></div>
+  <div id="meetingHistory"></div>
+  <details id="kingPayoffs">
+    <summary>查看本次收益表</summary>
+    <table><thead><tr><th>我方 / 对方</th><th>对方示好</th><th>对方敌对</th></tr></thead><tbody id="payoffRows"></tbody></table>
+    <small>每格先看我方，再看对方。按实际行动结算，不含吞并。</small>
+  </details>
+  <div class="footer" id="kingChoices">
+    <button id="offer" data-icon="friend">示好</button>
+    <button id="strike" data-icon="war">敌对</button>
+  </div>
+  <div class="footer" id="kingContinue" hidden>
+    <button id="returnPlay">继续</button>
+    <button class="primary" id="skipAgain">下一次外交</button>
+  </div>
+</dialog>
+<dialog id="kingReport" aria-labelledby="kingReportTitle">
+  <div class="sectionHead"><h2 id="kingReportTitle" class="row gold" data-icon="crown">国王复盘</h2><button data-close class="flat" data-icon="close" aria-label="关闭国王复盘"></button></div>
+  <div id="kingSummary"></div>
+  <div id="kingRecords"></div>
+  <div class="footer"><button id="watchOn">继续观战</button><button id="kingReturn">返回观测</button><button id="kingAgain" class="primary">再当一次国王</button></div>
+</dialog>
+<dialog id="abdicate">
+  <h2>结束这次执政？</h2>
+  <p>返回之前的观测地图后，这次执政的进度将不会保留。</p>
+  <div class="footer"><button data-close>继续当国王</button><button id="confirmLeave" class="primary">返回观测</button></div>
+</dialog>
 <dialog id="recap" aria-labelledby="recapTitle">
   <div class="sectionHead">
     <div><h2 id="recapTitle"></h2><p>本局目标：最佳兵法</p></div>
@@ -192,7 +240,7 @@
 </dialog>
 <dialog id="countries">
   <div class="sectionHead"><h2>全部国家</h2><button class="flat" data-close data-icon="close" title="关闭"></button></div>
-  <p>按国力值排序。点击国家可查看外交记录或调整策略。</p>
+  <p>按国力值排序。选国时点击国家即可成为国王，平时点击可查看外交记录。</p>
   <div id="roster" class="scroll"></div>
 </dialog>
 <dialog id="experiment" aria-labelledby="batchTitle">
@@ -223,6 +271,9 @@
 </dialog>
 <dialog id="rules">
   <div class="sectionHead"><h2>观测指南</h2><button class="flat" data-close data-icon="close" title="关闭"></button></div>
+  <h3>我要当国王</h3>
+  <p>先在地图上选国，或随机选国。相遇时双方同时决定，选「示好」或「敌对」后才能看到结果。先看过去五次相遇，想想邻国下一次会怎么做。点击「查看地图」可查阅纪事，再点「处理外交」回来决定。</p>
+  <p>「跳到下一次外交」会快进到需要你做决定时。你能看到自己的误会，邻国的策略和误会要等到「国王复盘」才揭晓。按国力值排名，同分并列。返回观测可回到原来的世界。</p>
   <h3>第一课 · 如果明年还会见面？</h3>
   <p>你总是示好，邻国却总是敌对。你要是也选择敌对，自己能少损失多少？邻国还能从进攻中获益吗？</p>
   <p>实验会替换当前进度，使用默认规则（误会概率 0%），在第二年暂停。先看本国纪事，再把本国策略改成「以牙还牙」，按 → 推进一年，看看双方的国力值变化。</p>
