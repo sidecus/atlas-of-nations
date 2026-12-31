@@ -256,18 +256,26 @@ try{
     await page.goto(local('dist/index.html').href);
     await advance(page);
     assert.equal(await page.getAttribute('html','lang'),'zh-CN');
-    for(const width of [320,375,390,540,768,901,1024,1171,1280,1440]){
+    for(const width of [320,351,375,376,385,390,391,415,540,768,901,1024,1171,1271,1280,1381,1440]){
       await page.setViewportSize({width,height:820});
       for(let i=0;i<2;i++){
         const layout=await page.evaluate(()=>{
           const controls=['#legend','#mapView','.zoom'].map(s=>document.querySelector(s).getBoundingClientRect());
+          const brand=document.querySelector('.brand').getBoundingClientRect();
+          const actions=document.querySelector('.headActions').getBoundingClientRect();
+          const year=$('round').textContent;
+          $('round').textContent='10000 / 10000';
+          const header=document.querySelector('header');
+          const headerOverflow=header.scrollWidth-header.clientWidth;
+          $('round').textContent=year;
           return {
             overflow:document.documentElement.scrollWidth-innerWidth,
-            globe:$('language').getBoundingClientRect().right,
+            headerOverflow,
+            aligned:brand.right<=actions.left&&brand.bottom>actions.top&&actions.right<=innerWidth,
             clear:controls.every((r,j)=>r.left>=0&&r.right<=innerWidth&&!controls.slice(j+1).some(b=>overlaps(r,b)))
           };
         });
-        assert.ok(layout.overflow<=0 && layout.globe<=width && layout.clear,JSON.stringify({width,i,layout}));
+        assert.ok(layout.overflow<=0 && layout.headerOverflow<=0 && layout.aligned && layout.clear,JSON.stringify({width,i,layout}));
         await page.click('#language');
       }
     }
