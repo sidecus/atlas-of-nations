@@ -149,7 +149,7 @@ try{
     await page.click('#review');
     assert.ok(await page.isVisible('#honors')&&await page.isHidden('#lab'));
   });
-  for(const name of ['language','engine','motion','atlas','comparison','king','interface']){
+  for(const name of ['language','engine','motion','tabletop','atlas','comparison','king','interface']){
     await check('missing '+name+' reports an error',async page=>{
       await startup(page,name,true);
       await page.waitForLoadState('domcontentloaded');
@@ -219,6 +219,34 @@ try{
     await page.click('#review');
     await english('#kingReport');
   },'en-GB');
+  await check('guide topics, keyboard navigation and narrow layouts',async page=>{
+    await page.goto(local('index.html').href);
+    await advance(page);
+    const turn=await page.evaluate(()=>state.turn);
+    for(const width of [1280,320]){
+      await page.setViewportSize({width,height:720});
+      await page.click('#help');
+      assert.ok(await page.isVisible('#observeGuide'));
+      await page.focus('#observeTab');
+      await page.keyboard.press('ArrowDown');
+      assert.ok(await page.isVisible('#batchGuide'));
+      await page.keyboard.press('ArrowRight');
+      assert.ok(await page.isVisible('#settingsGuide'));
+      for(const tab of await page.locator('#rules [role=tab]').all()){
+        await tab.click();
+        const panel=page.locator('#rules [role=tabpanel]:visible');
+        assert.equal(await panel.getAttribute('id'),await tab.getAttribute('aria-controls'));
+        assert.equal(await tab.getAttribute('aria-selected'),'true');
+        await panel.evaluate(el=>el.querySelectorAll('details').forEach(d=>d.open=true));
+        assert.ok(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth));
+      }
+      assert.ok(await page.evaluate(()=>[...document.querySelectorAll('#rules [data-rule]')].every(el=>
+        el.textContent!==''&&Number(el.textContent)===state.rules[el.dataset.rule])));
+      await page.keyboard.press('Escape');
+      assert.equal(await page.evaluate(()=>state.turn),turn);
+      await page.click('#language');
+    }
+  });
   await check('Chinese browser and narrow layouts',async page=>{
     await page.goto(local('dist/index.html').href);
     await advance(page);
@@ -226,12 +254,15 @@ try{
     for(const width of [320,375,390,540,768,901,1024,1171,1280,1440]){
       await page.setViewportSize({width,height:820});
       for(let i=0;i<2;i++){
-        const layout=await page.evaluate(()=>({
-          overflow:document.documentElement.scrollWidth-innerWidth,
-          globe:$('language').getBoundingClientRect().right,
-          legend:$('legend').getBoundingClientRect().right-document.querySelector('.zoom').getBoundingClientRect().left
-        }));
-        assert.ok(layout.overflow<=0 && layout.globe<=width && layout.legend<=0,JSON.stringify({width,i,layout}));
+        const layout=await page.evaluate(()=>{
+          const controls=['#legend','#mapView','.zoom'].map(s=>document.querySelector(s).getBoundingClientRect());
+          return {
+            overflow:document.documentElement.scrollWidth-innerWidth,
+            globe:$('language').getBoundingClientRect().right,
+            clear:controls.every((r,j)=>r.left>=0&&r.right<=innerWidth&&!controls.slice(j+1).some(b=>overlaps(r,b)))
+          };
+        });
+        assert.ok(layout.overflow<=0 && layout.globe<=width && layout.clear,JSON.stringify({width,i,layout}));
         await page.click('#language');
       }
     }

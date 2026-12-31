@@ -354,6 +354,37 @@ function openSettings(simulation){
   fillWorld(simulation?batchConfig:currentWorldSettings());
   openDialog('settings');
 }
+function bindGuide(){
+  const topics=$('rules').querySelector('[role="tablist"]');
+  const tabs=[...topics.children];
+  function selectTopic(tab){
+    for(const item of tabs){
+      const active=item===tab;
+      item.setAttribute('aria-selected',active);
+      item.tabIndex=active?0:-1;
+      $(item.getAttribute('aria-controls')).hidden=!active;
+    }
+    $(tab.getAttribute('aria-controls')).scrollTop=0;
+  }
+  for(const tab of tabs)tab.onclick=()=>selectTopic(tab);
+  topics.onkeydown=e=>{
+    const index=tabs.indexOf(e.target);
+    const next={ArrowUp:index-1,ArrowDown:index+1,ArrowLeft:index-1,ArrowRight:index+1,Home:0,End:tabs.length-1}[e.key];
+    if(next===undefined)return;
+    e.preventDefault();
+    const tab=tabs[(next+tabs.length)%tabs.length];
+    selectTopic(tab);
+    tab.focus();
+  };
+  $('help').onclick=()=>{
+    for(const el of $('rules').querySelectorAll('[data-rule]')){
+      const key=el.dataset.rule;
+      el.textContent=combatKeys.includes(key)?signed(state.rules[key]):state.rules[key];
+    }
+    selectTopic(state.king?$('kingTab'):$('observeTab'));
+    openDialog('rules');
+  };
+}
 function bindControls(){
   $('review').onclick=$('endReview').onclick=review;
   $('play').onclick=()=>{running=!running;schedule()};
@@ -383,13 +414,6 @@ function bindControls(){
     $('rules').close();
     const world=createWorld([1,1,0,0,0,0],2,true);
     showWorld(world,world.nations.find(c=>c.strategy===0).id,2);
-  };
-  $('help').onclick=()=>{
-    document.querySelectorAll('#rules [data-rule]').forEach(el=>{
-      const key=el.dataset.rule;
-      el.textContent=combatKeys.includes(key)?signed(state.rules[key]):state.rules[key];
-    });
-    openDialog('rules');
   };
   $('all').onclick=()=>{$('roster').innerHTML=ranked().map(countryRow).join('');openDialog('countries');$('roster').scrollTop=0};
 }
@@ -495,7 +519,7 @@ function startGame(){
     return;
   }
   if(typeof createEngine!=='function'||typeof planScenes!=='function'||typeof bindKing!=='function'||
-     typeof makeAtlas!=='function'||typeof ruleGroups==='undefined'){
+     typeof makeTabletop!=='function'||typeof makeAtlas!=='function'||typeof ruleGroups==='undefined'){
     notice.textContent=tr('游戏文件加载失败。请刷新页面，或检查离线文件是否完整。');
     return;
   }
@@ -504,6 +528,7 @@ function startGame(){
   restart(initialCounts);
   bindMapControls();
   bindControls();
+  bindGuide();
   bindSettings();
   bindKing();
   new ResizeObserver(()=>{resize();dirty=true}).observe(canvas);

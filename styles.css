@@ -64,6 +64,11 @@ canvas{display:block}
 .zoom{bottom:20px;right:20px;display:grid;padding:3px}
 .zoom button{color:#dae4ef}
 .zoom button+button{border-top:1px solid #ffffff18;border-radius:0}
+#mapView{right:20px;bottom:144px;display:grid;padding:3px}
+#mapView button{width:36px;height:31px;font-size:12px;font-weight:600;padding:0;border-radius:6px;color:#b9c9d8}
+#mapView button[aria-pressed=true]{background:var(--gold);color:#172330}
+@media(max-width:900px){#mapView{right:10px;bottom:134px}}
+@media(max-width:650px){#mapView{bottom:122px}#mapView button{width:32px}}
 #tip{pointer-events:none;display:none;padding:10px 13px;min-width:140px;font-size:13px}
 #tip .line{margin-top:5px;gap:20px}
 #compass{position:absolute;right:23px;top:22px;opacity:.83;pointer-events:none}
@@ -174,6 +179,32 @@ dialog::backdrop{background:#030a13ad;backdrop-filter:blur(5px)}
 dialog h2{font-size:20px}
 dialog p{font-size:13px;line-height:1.85;color:#b2c2d1;margin:10px 0}
 dialog h3{font-size:14px;margin:16px 0 5px;color:var(--gold)}
+#rules[open]{display:grid;grid-template-columns:212px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);width:min(94vw,820px);height:min(90dvh,618px);padding:0;overflow:hidden}
+#rules .sectionHead{grid-column:1/-1;margin:0;padding:14px 22px;background:linear-gradient(110deg,#203c46,#152638 70%);border-bottom:1px solid var(--line)}
+#guideTitle svg{color:var(--gold)}
+.guideTopics{display:flex;flex-direction:column;gap:5px;padding:18px 10px;background:var(--panel);border-right:1px solid var(--line);overflow:auto}
+.guideTopics button{justify-content:flex-start;gap:10px;white-space:normal;text-align:left;padding:10px;border-color:transparent;color:#bdcbda;font-size:13px}
+.guideTopics button[aria-selected=true]{background:#edcc9012;border-color:#edcc9038;color:var(--gold);font-weight:600}
+#rules [role=tabpanel]{padding:22px 26px;overflow:auto;scrollbar-width:thin;outline-offset:-3px;overscroll-behavior:contain}
+#rules h3{margin:0 0 8px;color:var(--ink);font-size:19px}
+#rules h4{margin:18px 0 4px;color:var(--gold);font-size:14px}
+#rules p{margin:4px 0 12px;color:#c1cfdb;line-height:1.75;font-size:14px}
+#rules .guideNote{border-left:2px solid var(--gold);padding:9px 12px;background:#edcc900a;font-size:13px}
+#rules details{border-top:1px solid var(--line)}
+#rules summary{padding:10px 0;cursor:pointer;color:var(--gold);font-size:13px}
+#rules summary:hover{color:var(--ink)}
+#rules table{white-space:normal;margin-bottom:14px}
+#rules th,#rules td{padding:7px 4px}
+@media(max-width:700px){
+  #rules[open]{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);height:92dvh}
+  #rules .sectionHead{padding:9px 14px}
+  .guideTopics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;padding:6px;border:0;border-bottom:1px solid var(--line)}
+  .guideTopics button{justify-content:center;text-align:center;font-size:12px;line-height:1.25;padding:4px 2px;min-height:34px}
+  .guideTopics svg{display:none}
+  #rules [role=tabpanel]{padding:16px}
+  #rules h3{font-size:17px}
+  #rules table{font-size:12px}
+}
 .footer{gap:10px;border-top:1px solid var(--line);padding-top:16px;margin-top:18px}
 #settings{width:min(95vw,920px);max-width:96vw;max-height:95dvh;padding:0;overflow:hidden;--inset:24px;--edge:#304254}
 #settings[open]{display:flex;flex-direction:column}
@@ -453,7 +484,6 @@ html:lang(en) #experiment .guess span,html:lang(en) table,html:lang(en) #honors 
 html:lang(en) .resultTable{overflow-wrap:anywhere}
 html:lang(en) .resultTable table{min-width:315px}
 html:lang(en) #lab .modeSwitch button{white-space:normal}
-html:lang(en) #rules td{padding:8px 4px}
 @media(min-width:901px) and (max-width:1270px){
   header{padding-inline:12px;gap:6px}
   .headActions{gap:5px}
@@ -510,4 +540,13 @@ html:lang(en) #rules td{padding:8px 4px}
   .headActions #king{padding-inline:4px}
   .round{font-size:11px}
   .speeds button{padding-inline:3px}
+}
+/* Keep the switches off the playable east coast on phones. */
+@container (max-width:540px){
+  #world{height:calc(100% - 46px)}
+  #mapView,.zoom{grid-auto-flow:column;bottom:49px}
+  #mapView{right:120px}
+  #mapView button{width:42px;height:32px}
+  .zoom button+button{border-top:0;border-left:1px solid #ffffff18}
+  #legend,html:lang(en) #legend{bottom:4px;left:50%;transform:translateX(-50%);width:max-content}
 }

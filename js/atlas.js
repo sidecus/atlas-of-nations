@@ -42,7 +42,12 @@ function makeAtlas(s){
     const p=j*w+i;
     edge(p,p-1,i,j,0,1);edge(p,p-w,i,j,1,0);
   }
+  let relief;
   function paint(selected){
+    if(tabletop){
+      relief??=makeTabletop(s,pen,edges);
+      return relief.paint(selected);
+    }
     for(let p=0;p<N;p++){
       if(pixels[p]<0)continue;
       const id=s.owners[pixels[p]],color=paletteRGB[s.nations[id].color],light=shade[p]+(id===selected?23:0);
@@ -65,13 +70,14 @@ function makeAtlas(s){
     }
     return points;
   }
-  return {base,paint,hit,crossings};
+  return {base,paint,hit:(x,y)=>tabletop?relief.hit(x,y):hit(x,y),crossings};
 }
+let tabletop=false;
 let state,atlas,selected=-1,hover=-1,showLinks=true,zoom=1,panX=0,panY=0,vw=0,vh=0,dpr=1;
 function view(){
   // The lowest capital may be at y=788. Reserve room for its label above the legend.
   const safeHeight=(vh-2*(window.innerWidth<=900?84:106))/(2*788/H-1);
-  const width=Math.min(vw,vh*1.88),height=Math.min(vh,Math.max(200,safeHeight),Math.max(vw*.88,Math.min(420,vh)));
+  const width=Math.min(vw,vh*1.88),height=Math.min(vh,Math.max(200,safeHeight),Math.max(vw*.88,Math.min(420,vh)))*(tabletop ? .73 : 1);
   return {sx:width/W*zoom,sy:height/H*zoom,x:(vw-width*zoom)/2+panX,y:(vh-height*zoom)/2+panY};
 }
 function resize(){
@@ -280,73 +286,112 @@ function powerColor(hp){
 let hiddenLabels=new Set();
 function crowdedLabels(labels,priority){
   const hidden=new Set(),taken=[];
-  const capitals=labels.map(({px,py})=>centeredBox(px,py,8,8));
+  const capitals=labels.map(({px,py,marker})=>marker??centeredBox(px,py,8,8));
   for(const label of labels){
     if(priority.includes(label.c.id))taken.push(label.box);
   }
-  for(const {c,box} of labels){
+  for(const label of labels){
+    const {c,box,marker}=label;
     if(priority.includes(c.id))continue;
-    if(taken.some(other=>overlaps(box,other))||capitals.some(dot=>overlaps(box,dot)))hidden.add(c.id);
+    const crowded=()=>taken.some(other=>overlaps(box,other))||capitals.some(dot=>dot!==marker&&overlaps(box,dot));
+    if(marker&&crowded()){
+      // Retain the name and power bar wherever a full strategy line won't fit.
+      label.compact=true;
+      label.bw=Math.round(label.size*(en?4.15:2.8));
+      label.bx=Math.round(label.px-label.bw/2);
+      box.left=label.bx-3;box.right=label.bx+label.bw+3;
+      box.bottom=label.by+5;
+    }
+    if(crowded()){
+      hidden.add(c.id);
+      if(marker)label.hidden=true;
+    }
     else taken.push(box);
   }
   return hidden;
 }
+let tableLabels=[];
 function draw(progress){
   const {sx,sy,x,y}=view();
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#0b2133';ctx.fillRect(0,0,vw,vh);
   ctx.drawImage(atlas.base,x,y,W*sx,H*sy);
-  ctx.beginPath();
-  for(let j=0;j<H;j+=110){ctx.moveTo(0,y+j*sy);ctx.lineTo(vw,y+j*sy)}
-  for(let i=0;i<W;i+=120){ctx.moveTo(x+i*sx,0);ctx.lineTo(x+i*sx,vh)}
-  ctx.strokeStyle='#a1cbea17';ctx.lineWidth=.8;ctx.stroke();
+  if(!tabletop){
+    ctx.beginPath();
+    for(let j=0;j<H;j+=110){ctx.moveTo(0,y+j*sy);ctx.lineTo(vw,y+j*sy)}
+    for(let i=0;i<W;i+=120){ctx.moveTo(x+i*sx,0);ctx.lineTo(x+i*sx,vh)}
+    ctx.strokeStyle='#a1cbea17';ctx.lineWidth=.8;ctx.stroke();
+  }
   const focus=selected>=0&&!state.nations[selected].dead;
-  const X=c=>x+c.x*sx,Y=c=>y+c.y*sy;
+  const X=c=>x+(tabletop?tableX(c):c.x)*sx,Y=c=>y+(tabletop?tableY(c):c.y)*sy;
   ctx.lineCap='round';ctx.lineJoin='round';
   const fs=labelSize();
-  const labels=state.alive.map(c=>countryLabel(c,X(c),Y(c),fs+(c.id===selected||c.id===hover?2:0)));
+  const labels=tabletop&&!dirty?tableLabels:state.alive.map(c=>countryLabel(c,X(c),Y(c),fs+(c.id===selected||c.id===hover?2:0)));
+  const king=state.king,visitor=king?.pending?.other.id??king?.result?.other;
+  if(tabletop&&dirty){
+    for(const label of labels)capitalLayout(label,zoom,label.c.id===king?.id,fs,labels);
+    tableLabels=labels.sort((a,b)=>a.py-b.py);
+  }
+  if(dirty)hiddenLabels=tabletop||en&&vw<700?crowdedLabels(labels,[selected,hover,king?.id,visitor]):new Set();
   ctx.textAlign='center';ctx.textBaseline='top';
   drawScenes(progress,labels,X,Y,focus);
-  const king=state.king,visitor=king?.pending?.other.id??king?.result?.other;
-  if(dirty)hiddenLabels=en&&vw<700?crowdedLabels(labels,[selected,hover,king?.id,visitor]):new Set();
   if(king?.pending){
     const {a,b}=king.pending;
     ctx.save();ctx.setLineDash([6,5]);ctx.strokeStyle='#ffe09e';ctx.lineWidth=2;
     ctx.beginPath();ctx.moveTo(X(a),Y(a));ctx.lineTo(X(b),Y(b));ctx.stroke();ctx.restore();
   }
-  for(const {c,px,py,size,bw,bx,by,detailSize} of labels){
-    if(px<-50||py<-65||px>vw+50||py>vh+25)continue;
+  const foreground=[];
+  for(const label of labels){
+    const {c,px,py,capital}=label;
+    const margin=Math.max(50,(capital?.width??0)/2+10);
+    if(px<-margin||py<-80||px>vw+margin||py>vh+25+(capital?.height??0))continue;
     const mine=c.id===king?.id;
     const self=c.id===selected,active=self||c.id===hover||mine||c.id===visitor;
     if(mine){
-      ctx.save();ctx.translate(px,py-17);ctx.lineWidth=2;ctx.strokeStyle='#493417';ctx.fillStyle='#ffda82';
+      ctx.save();ctx.translate(px,py-(capital?capital.height+10:17));ctx.lineWidth=2;ctx.strokeStyle='#493417';ctx.fillStyle='#ffda82';
       ctx.beginPath();ctx.moveTo(-10,-5);ctx.lineTo(-4,0);ctx.lineTo(0,-8);ctx.lineTo(4,0);
       ctx.lineTo(10,-5);ctx.lineTo(8,5);ctx.lineTo(-8,5);ctx.closePath();ctx.stroke();ctx.fill();ctx.restore();
     }
     const r=focus&&!self?relation(selected,c.id)?.kind||0:-1;
     const color=active?'#ffe19e':r>=0?relColors[r]:'#fff3d8';
     const vulnerable=atAnnexationThreshold(c.hp);
-    if(active||r>0||vulnerable){
-      ctx.beginPath();ctx.arc(px,py,active?9:7,0,Math.PI*2);ctx.lineWidth=1.7;
-      ctx.strokeStyle=vulnerable?'#ff6556':color;ctx.stroke();
+    const ring=vulnerable?'#ff6556':active||r>0?color:null;
+    if(capital)drawCapital(ctx,label,ring);
+    else{
+      if(ring){
+        ctx.beginPath();ctx.arc(px,py,active?9:7,0,Math.PI*2);ctx.lineWidth=1.7;
+        ctx.strokeStyle=ring;ctx.stroke();
+      }
+      ctx.fillStyle=palette[c.color];ctx.strokeStyle='#111c2a';ctx.lineWidth=1.6;
+      ctx.beginPath();ctx.arc(px,py,active?5:3.6,0,Math.PI*2);ctx.fill();ctx.stroke();
     }
-    ctx.fillStyle=palette[c.color];ctx.strokeStyle='#111c2a';ctx.lineWidth=1.6;
-    ctx.beginPath();ctx.arc(px,py,active?5:3.6,0,Math.PI*2);ctx.fill();ctx.stroke();
     if(hiddenLabels.has(c.id))continue;
-    ctx.font='600 '+size+'px "PingFang SC","Microsoft YaHei",sans-serif';
-    ctx.fillStyle=active?'#ffedbd':r===0?'#c3cbd6':'#fffcf2';ctx.strokeStyle='#0a1323aa';ctx.lineWidth=3.3;
-    ctx.strokeText(tr(c.name),px,py+9,bw+4);ctx.fillText(tr(c.name),px,py+9,bw+4);
-    ctx.fillStyle='#081423ed';ctx.fillRect(bx-1,by-1,bw+2,5);
-    // Starting power is always half a bar, regardless of the current leader.
-    const fill=c.hp/(c.hp+initialHP);
-    ctx.fillStyle=powerColor(c.hp);
-    ctx.fillRect(bx,by,Math.max(1,Math.round(bw*fill)),3);
-    ctx.fillStyle='#fff4d4';ctx.fillRect(bx+Math.floor(bw/2),by-1,1,5);
-    const strategy=strategyLabel(c);
-    ctx.font='600 '+detailSize+'px "PingFang SC","Microsoft YaHei",sans-serif';
-    ctx.fillStyle=strategy.color??(r===0?'#aeb8c4':'#dce5ef');
-    ctx.strokeStyle='#071321e6';
-    ctx.strokeText(strategy.text,px,by+6,bw+4);ctx.fillText(strategy.text,px,by+6,bw+4);
+    if(capital&&active)foreground.push({label,r});
+    else drawCountryText(label,r,active);
   }
+  for(const {label,r} of foreground)drawCountryText(label,r,true);
+}
+function drawCountryText(label,r,active){
+  const {c,px,py,size,bw,bx,by,detailSize,capital}=label;
+  if(capital&&active){
+    ctx.fillStyle='#0b192bc9';
+    ctx.beginPath();ctx.roundRect(bx-5,py+6+capital.offset,bw+10,size+detailSize+16,5);ctx.fill();
+  }
+  ctx.font='600 '+size+'px "PingFang SC","Microsoft YaHei",sans-serif';
+  ctx.fillStyle=active?'#ffedbd':r===0?'#c3cbd6':'#fffcf2';ctx.strokeStyle='#0a1323aa';ctx.lineWidth=3.3;
+  const nameY=py+9+(capital?.offset??0);
+  ctx.strokeText(tr(c.name),px,nameY,bw+4);ctx.fillText(tr(c.name),px,nameY,bw+4);
+  ctx.fillStyle='#081423ed';ctx.fillRect(bx-1,by-1,bw+2,5);
+  // Starting power is always half a bar, regardless of the current leader.
+  const fill=c.hp/(c.hp+initialHP);
+  ctx.fillStyle=powerColor(c.hp);
+  ctx.fillRect(bx,by,Math.max(1,Math.round(bw*fill)),3);
+  ctx.fillStyle='#fff4d4';ctx.fillRect(bx+Math.floor(bw/2),by-1,1,5);
+  if(label.compact)return;
+  const strategy=strategyLabel(c);
+  ctx.font='600 '+detailSize+'px "PingFang SC","Microsoft YaHei",sans-serif';
+  ctx.fillStyle=strategy.color??(r===0?'#aeb8c4':'#dce5ef');
+  ctx.strokeStyle='#071321e6';
+  ctx.strokeText(strategy.text,px,by+6,bw+4);ctx.fillText(strategy.text,px,by+6,bw+4);
 }
 let lastFrame=0,dirty=true;
 function animate(t){
@@ -360,6 +405,13 @@ function animate(t){
 }
 function locate(x,y){
   const v=view(),mx=(x-v.x)/v.sx,my=(y-v.y)/v.sy;
+  if(tabletop){
+    const inside=b=>x>=b.left&&x<=b.right&&y>=b.top&&y<=b.bottom;
+    const capital=tableLabels.findLast(l=>inside(l.marker));
+    const label=capital??tableLabels.findLast(l=>!hiddenLabels.has(l.c.id)&&inside(l.box));
+    const point=groundPoint(mx,my);
+    return label?.c.id??atlas.hit(point.x,point.y);
+  }
   const fs=labelSize();
   // A visible capital takes precedence over nearby text on a crowded map.
   if(hiddenLabels.size){
@@ -389,6 +441,22 @@ function tooltip(x,y){
 }
 function bindMapControls(){
   let drag;
+  function setTabletop(enabled){
+    if(tabletop===enabled)return;
+    const before=view(),x=(vw/2-before.x)/before.sx,y=(vh/2-before.y)/before.sy;
+    const center=tabletop?groundPoint(x,y):{x,y};
+    tabletop=enabled;
+    tableLabels=[];
+    const after=view();
+    panX=(W/2-(enabled?tableX(center):center.x))*after.sx;
+    panY=(H/2-(enabled?tableY(center):center.y))*after.sy;
+    constrain();hideTip();
+    atlas.paint(selected);
+    $('flatView').setAttribute('aria-pressed',!enabled);
+    $('tableView').setAttribute('aria-pressed',enabled);
+  }
+  $('flatView').onclick=()=>setTabletop(false);
+  $('tableView').onclick=()=>setTabletop(true);
   canvas.onpointerdown=e=>{
     canvas.setPointerCapture(e.pointerId);
     drag={x:e.offsetX,y:e.offsetY,panX,panY};hideTip();

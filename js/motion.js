@@ -17,7 +17,7 @@ function linkControl(ax,ay,bx,by){
   return {mx:(ax+bx)/2-clamp((by-ay)*.22,-46,46),my:(ay+by)/2+clamp((bx-ax)*.22,-46,46)};
 }
 function planScenes(world,atlas,labels,X,Y,width,height,speed,focus,links,reduced){
-  const blocked=labels.flatMap(l=>[l.box,centeredBox(l.px,l.py,20,20)]);
+  const blocked=labels.flatMap(l=>l.hidden?[l.marker]:[l.box,l.marker??centeredBox(l.px,l.py,20,20)]);
   const scenes=[],seen=new Set();
   const fits=box=>box.left>=2&&box.top>=2&&box.right<=width-2&&box.bottom<=height-2&&
     !blocked.some(other=>overlaps(box,other));

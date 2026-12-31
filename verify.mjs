@@ -4,11 +4,12 @@ import {readFileSync} from 'node:fs';
 
 const readSource = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 const html = readSource('index.html');
+assert.match(html,/<button id="setup"[^>]*>.*?<\/button>\s*<button id="king"/);
 const css = readSource('styles.css');
 // Direct file:// play requires local assets and ordered classic scripts.
 const tags = [...html.matchAll(/<script (async|defer) src="js\/(\w+)\.js"><\/script>/g)];
 assert.deepEqual(tags.filter(m=>m[1]==='async').map(m=>m[2]),['analytics']);
-assert.deepEqual(tags.filter(m=>m[1]==='defer').map(m=>m[2]),['language','engine','motion','atlas','comparison','king','interface','experiments']);
+assert.deepEqual(tags.filter(m=>m[1]==='defer').map(m=>m[2]),['language','engine','motion','tabletop','atlas','comparison','king','interface','experiments']);
 assert.equal(html.match(/<(?:script|link|img)\b/g).length,tags.length+1);
 assert.match(html,/<link rel="stylesheet" href="styles.css">/);
 const scripts = Object.fromEntries(tags.map(m=>[m[2],readSource('js/'+m[2]+'.js')]));
@@ -278,6 +279,65 @@ const {countryLabel,planScenes}=new Function(core+scripts.motion+';return {count
   renderLabels({id:0,finished:true});
   assert.equal(labels.get('由你决定'),'#dce5ef');
   assert.equal(labels.get('宽容以待'),'#7dd3fc');
+}
+// Exercise both map projections against a real province grid without a browser.
+{
+  const noop=()=>{},pen=new Proxy({},{get:(obj,key)=>obj[key]??noop});
+  const element=()=>({style:{},getContext:()=>pen,addEventListener:noop,setAttribute:noop});
+  const controls={},document={createElement:element,getElementById:id=>controls[id]??=element()};
+  const window={innerWidth:1200,matchMedia:element};
+  class ImageData{
+    constructor(data,height){this.data=typeof data==='number'?new Uint8ClampedArray(4*data*height):data}
+  }
+  class Path2D{moveTo(){} lineTo(){}}
+  const run=new Function('document','window','ImageData','Path2D','assert',core+scripts.motion+scripts.tabletop+scripts.atlas+`
+    vw=1000;vh=780;zoom=2;panY=60;selected=3;
+    state=createWorld(initialCounts,314,true);
+    atlas=makeAtlas(state);atlas.paint(selected);bindMapControls();
+    const original=state,flat=view(),pixels=state.grid.data.slice();
+    state.rng=()=>{throw Error('Renderer used simulation RNG')};
+    $('tableView').onclick();draw(0);
+    assert.ok(tabletop&&view().sy<flat.sy*.8);
+    const center=groundPoint((vw/2-view().x)/view().sx,(vh/2-view().y)/view().sy);
+    assert.ok(Math.abs(center.y-(vh/2-flat.y)/flat.sy)<1e-9);
+    for(const p of [{x:0,y:0},{x:W,y:H},...state.nations]){
+      const back=groundPoint(tableX(p),tableY(p));
+      assert.ok(Math.hypot(p.x-back.x,p.y-back.y)<1e-9);
+    }
+    for(const {c,px,py,capital} of tableLabels){
+      assert.equal(locate(px,py-capital.height/2),c.id);
+    }
+    for(const [hp,tier] of [[39,0],[40,1],[79,1],[80,2],[119,2],[120,3],[239,3],[240,4]]){
+      const label=countryLabel({hp,y:H/2,color:0},50,50,14);
+      capitalLayout(label,1,false);
+      assert.equal(label.capital.tier,tier);
+      if(hp===80)assert.ok(label.capital.width>30);
+      drawCapital(ctx,label,null);
+    }
+    const small=state.alive.map(c=>countryLabel(c,tableX(c)*.26,tableY(c)*.25,10));
+    for(const l of small)capitalLayout(l,1,false,10,small);
+    for(const l of small){
+      const mid=l.py-l.capital.height/2;
+      assert.ok(!small.some(b=>b!==l&&l.px>b.marker.left&&l.px<b.marker.right&&mid>b.marker.top&&mid<b.marker.bottom));
+    }
+    const {pixels:land,w}=state.grid;
+    const shore=land.findIndex((v,p)=>v>=0&&land[p-1]===v&&land[p+w]<0);
+    assert.ok(shore>=0);
+    const x=(shore%w+.5)*W/w,y=(Math.floor(shore/w)+1.5)*W/w;
+    assert.equal(atlas.hit(x,y),land[shore]);
+    state.owners[land[shore]]=(land[shore]+1)%state.n;
+    assert.equal(atlas.hit(x,y),state.owners[land[shore]]);
+    state.owners[land[shore]]=land[shore];
+    $('flatView').onclick();draw(0);
+    assert.equal(atlas.hit(x,y),-1);
+    assert.equal(state,original);
+    assert.equal(selected,3);
+    assert.ok(Math.abs(view().y-flat.y)<1e-9);
+    assert.equal(view().x,flat.x);
+    assert.equal(view().sy,flat.sy);
+    assert.deepEqual(state.grid.data,pixels);
+  `);
+  run(document,window,ImageData,Path2D,assert);
 }
 const {defaultRules,defaultWorld}=new Function(core+';return {defaultRules,defaultWorld}')();
 assert.deepEqual(defaultWorld,{counts:initialCounts,duration:200,rules:defaultRules});
