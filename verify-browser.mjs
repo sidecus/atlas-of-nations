@@ -15,7 +15,7 @@ const source=readFileSync(local('index.html'),'utf8');
 for(const [,asset] of source.matchAll(/<(?:script|link) [^>]*(?:src|href)="([^"]+)"/g)){
   const bytes=readFileSync(local(asset));
   const hash=createHash('sha256').update(bytes).digest('hex').slice(0,16);
-  const name=asset.replace(/\.(js|css)$/,'.'+hash+'.$1');
+  const name=asset.replace(/\.(js|css|svg)$/,'.'+hash+'.$1');
   assert.ok(built.includes('"'+name+'"'),name);
   const path=fileURLToPath(local('dist/'+name));
   assert.deepEqual(readFileSync(path),bytes);
@@ -223,10 +223,15 @@ try{
     await page.goto(local('index.html').href);
     await advance(page);
     const turn=await page.evaluate(()=>state.turn);
-    for(const width of [1280,320]){
+    for(const [width,contactLabel] of [[1280,'联系我们'],[320,'Contact us']]){
       await page.setViewportSize({width,height:720});
+      assert.ok(await page.evaluate(()=>$('help').getBoundingClientRect().right<=$('language').getBoundingClientRect().left));
       await page.click('#help');
       assert.ok(await page.isVisible('#observeGuide'));
+      const contact=page.locator('#rules .sectionHead').getByRole('link',{name:contactLabel});
+      assert.ok(await contact.isVisible());
+      assert.equal(await contact.getAttribute('href'),'mailto:support@hungryfool.net');
+      assert.ok(await page.locator('#rules .sectionHead').evaluate(el=>el.scrollWidth<=el.clientWidth));
       await page.focus('#observeTab');
       await page.keyboard.press('ArrowDown');
       assert.ok(await page.isVisible('#batchGuide'));

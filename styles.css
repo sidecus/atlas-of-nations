@@ -182,6 +182,8 @@ dialog h3{font-size:14px;margin:16px 0 5px;color:var(--gold)}
 #rules[open]{display:grid;grid-template-columns:212px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);width:min(94vw,820px);height:min(90dvh,618px);padding:0;overflow:hidden}
 #rules .sectionHead{grid-column:1/-1;margin:0;padding:14px 22px;background:linear-gradient(110deg,#203c46,#152638 70%);border-bottom:1px solid var(--line)}
 #guideTitle svg{color:var(--gold)}
+.guideContact{gap:6px;padding:6px 10px;border:1px solid #edcc9059;border-radius:8px;color:var(--gold);font-size:13px;text-decoration:none;white-space:nowrap}
+.guideContact:hover,.guideContact:focus-visible{background:#edcc901a;border-color:var(--gold)}
 .guideTopics{display:flex;flex-direction:column;gap:5px;padding:18px 10px;background:var(--panel);border-right:1px solid var(--line);overflow:auto}
 .guideTopics button{justify-content:flex-start;gap:10px;white-space:normal;text-align:left;padding:10px;border-color:transparent;color:#bdcbda;font-size:13px}
 .guideTopics button[aria-selected=true]{background:#edcc9012;border-color:#edcc9038;color:var(--gold);font-weight:600}
@@ -198,6 +200,8 @@ dialog h3{font-size:14px;margin:16px 0 5px;color:var(--gold)}
 @media(max-width:700px){
   #rules[open]{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);height:92dvh}
   #rules .sectionHead{padding:9px 14px}
+  #guideTitle{font-size:17px}
+  .guideContact{padding-inline:7px}
   .guideTopics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;padding:6px;border:0;border-bottom:1px solid var(--line)}
   .guideTopics button{justify-content:center;text-align:center;font-size:12px;line-height:1.25;padding:4px 2px;min-height:34px}
   .guideTopics svg{display:none}

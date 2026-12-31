@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0d1721">
 <title>想想之列国志 · 外交与生存模拟</title>
+<link rel="icon" type="image/svg+xml" sizes="any" href="favicon.svg">
 <link rel="stylesheet" href="styles.css">
 <script async src="js/analytics.js"></script>
 <script defer src="js/language.js"></script>
@@ -29,8 +30,8 @@
     <button id="restart" class="square flat" title="随机重开" data-icon="redo"></button>
   </div>
   <div class="headActions">
-    <button class="flat" id="language" data-icon="globe" title="Switch to English" aria-label="Switch to English"><span>EN</span></button>
     <button class="flat" id="help" title="玩法与规则" data-icon="help"></button>
+    <button class="flat" id="language" data-icon="globe" title="Switch to English" aria-label="Switch to English"><span>EN</span></button>
     <button id="skip" class="primary" hidden>跳到下一次外交</button>
     <button id="leaveKing" hidden>返回观测</button>
     <button id="setup" title="世界设定" data-icon="tune"><span>世界设定</span></button>
@@ -279,7 +280,10 @@
 <dialog id="rules" aria-labelledby="guideTitle">
   <div class="sectionHead">
     <h2 id="guideTitle" class="row" data-icon="book">观测指南</h2>
-    <button class="flat" data-close data-icon="close" title="关闭" aria-label="关闭"></button>
+    <div class="row">
+      <a class="row guideContact" href="mailto:support@hungryfool.net" data-icon="mail" data-en="Contact us">联系我们</a>
+      <button class="flat" autofocus data-close data-icon="close" title="关闭" aria-label="关闭"></button>
+    </div>
   </div>
   <div class="guideTopics" role="tablist" aria-labelledby="guideTitle" aria-orientation="vertical">
     <button id="observeTab" role="tab" aria-controls="observeGuide" data-icon="eye">观测模式</button>
