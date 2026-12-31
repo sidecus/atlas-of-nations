@@ -2,6 +2,7 @@
 const $=id=>document.getElementById(id);
 const canvas=$('world'),ctx=canvas.getContext('2d');
 const palette=['#558c88','#af775e','#7473a1','#a08858','#527c9c','#9e6574','#7d965e','#4a969e','#917559','#718ba8','#739484','#986f94','#be925d','#7e8199','#6381a0','#a45e53','#6b9271','#658297','#999361','#726395'];
+const strategyColors=['#60c8a7','#ed827c','#b8a1e1','#d9ba76','#7dd3fc','#c88662'];
 const rgb=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));
 const paletteRGB=palette.map(rgb);
 function assignColors(s){
@@ -93,8 +94,9 @@ function relation(a,b){
 }
 function strategyLabel(c){
   const k=state.king;
-  if(c.id===k?.id)return tr('由你决定');
-  return k&&!k.finished?tr('未知'):tr(strategies[c.strategy]);
+  if(c.id===k?.id)return {text:tr('由你决定')};
+  if(k&&!k.finished)return {text:tr('未知')};
+  return {text:tr(strategies[c.strategy]),color:strategyColors[c.strategy]};
 }
 function drawLink({ax,ay,bx,by},kind){
   const {mx,my}=linkControl(ax,ay,bx,by);
@@ -267,6 +269,12 @@ function drawScenes(t,labels,X,Y,focus){
 }
 reducedMotion.addEventListener('change',()=>{dirty=true});
 function labelSize(){return clamp(Math.min(vw/74,vh/51)*Math.sqrt(zoom)*Math.sqrt(60/state.n),10,16)}
+function atAnnexationThreshold(hp){return hp<=state.rules.threshold}
+function powerColor(hp){
+  if(atAnnexationThreshold(hp))return '#ff726b';
+  if(hp<initialHP)return '#f4ca76';
+  return hp<2*initialHP?'#73e4b1':'#56dfff';
+}
 // On narrow maps, keep every capital clickable without drawing names over
 // one another. Hover and selection take priority over ordinary labels.
 let hiddenLabels=new Set();
@@ -294,7 +302,7 @@ function draw(progress){
   const focus=selected>=0&&!state.nations[selected].dead;
   const X=c=>x+c.x*sx,Y=c=>y+c.y*sy;
   ctx.lineCap='round';ctx.lineJoin='round';
-  const fs=labelSize(),scale=powerScale();
+  const fs=labelSize();
   const labels=state.alive.map(c=>countryLabel(c,X(c),Y(c),fs+(c.id===selected||c.id===hover?2:0)));
   ctx.textAlign='center';ctx.textBaseline='top';
   drawScenes(progress,labels,X,Y,focus);
@@ -316,9 +324,10 @@ function draw(progress){
     }
     const r=focus&&!self?relation(selected,c.id)?.kind||0:-1;
     const color=active?'#ffe19e':r>=0?relColors[r]:'#fff3d8';
-    if(active||r>0||c.hp<=20){
+    const vulnerable=atAnnexationThreshold(c.hp);
+    if(active||r>0||vulnerable){
       ctx.beginPath();ctx.arc(px,py,active?9:7,0,Math.PI*2);ctx.lineWidth=1.7;
-      ctx.strokeStyle=c.hp<=20?'#ff6556':color;ctx.stroke();
+      ctx.strokeStyle=vulnerable?'#ff6556':color;ctx.stroke();
     }
     ctx.fillStyle=palette[c.color];ctx.strokeStyle='#111c2a';ctx.lineWidth=1.6;
     ctx.beginPath();ctx.arc(px,py,active?5:3.6,0,Math.PI*2);ctx.fill();ctx.stroke();
@@ -327,13 +336,16 @@ function draw(progress){
     ctx.fillStyle=active?'#ffedbd':r===0?'#c3cbd6':'#fffcf2';ctx.strokeStyle='#0a1323aa';ctx.lineWidth=3.3;
     ctx.strokeText(tr(c.name),px,py+9,bw+4);ctx.fillText(tr(c.name),px,py+9,bw+4);
     ctx.fillStyle='#081423ed';ctx.fillRect(bx-1,by-1,bw+2,5);
-    ctx.fillStyle=c.hp<=20?'#ff726b':c.hp<55?'#f4ca76':'#73e4b1';
-    ctx.fillRect(bx,by,Math.max(1,Math.round(bw*c.hp/scale)),3);
+    // Starting power is always half a bar, regardless of the current leader.
+    const fill=c.hp/(c.hp+initialHP);
+    ctx.fillStyle=powerColor(c.hp);
+    ctx.fillRect(bx,by,Math.max(1,Math.round(bw*fill)),3);
+    ctx.fillStyle='#fff4d4';ctx.fillRect(bx+Math.floor(bw/2),by-1,1,5);
     const strategy=strategyLabel(c);
     ctx.font='600 '+detailSize+'px "PingFang SC","Microsoft YaHei",sans-serif';
-    ctx.fillStyle=r===0?'#aeb8c4':'#dce5ef';
+    ctx.fillStyle=strategy.color??(r===0?'#aeb8c4':'#dce5ef');
     ctx.strokeStyle='#071321e6';
-    ctx.strokeText(strategy,px,by+6,bw+4);ctx.fillText(strategy,px,by+6,bw+4);
+    ctx.strokeText(strategy.text,px,by+6,bw+4);ctx.fillText(strategy.text,px,by+6,bw+4);
   }
 }
 let lastFrame=0,dirty=true;
@@ -371,7 +383,7 @@ function tooltip(x,y){
   if(id<0){hideTip();canvas.style.cursor='grab';return}
   const c=state.nations[id],tip=$('tip');
   pointerX=x;pointerY=y;hover=id;dirty=true;canvas.style.cursor='pointer';
-  tip.innerHTML='<b>'+tr(c.name)+'</b>　<small>'+strategyLabel(c)+'</small><div class="line">'+tr('国力值')+' '+c.hp+'<small>'+tr('领地')+' '+c.areas+'</small></div>'+
+  tip.innerHTML='<b>'+tr(c.name)+'</b>　<small>'+strategyLabel(c).text+'</small><div class="line">'+tr('国力值')+' '+c.hp+'<small>'+tr('领地')+' '+c.areas+'</small></div>'+
     (selected>=0&&selected!==id&&!state.nations[selected].dead?'<div>'+(en?'With ':'与')+tr(state.nations[selected].name)+' · '+tr(relNames[relation(id,selected)?.kind||0])+'</div>':'');
   tip.style.display='block';tip.style.left=clamp(x+15,5,vw-tip.offsetWidth-5)+'px';tip.style.top=clamp(y+16,5,vh-tip.offsetHeight-5)+'px';
 }

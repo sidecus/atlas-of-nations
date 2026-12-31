@@ -97,7 +97,7 @@ function resultsTable(history,selected=history.length-1,mode='average'){
       return '<td'+(active?' class="selected"':'')+'><strong>'+(row?formatAverage(row[mode]):'—')+'</strong>'+change+bar+'</td>';
     }).join('');
     const prediction=i===current.prediction;
-    return '<tr'+(prediction?' class="predicted"':'')+'><td style="color:'+mixColors[i]+'">'+tr(strategies[i])+(prediction?'<small class="gold">'+(en?'Your pick':'你的预测')+'</small>':'')+'<small>'+(en?'Sample ':'样本 ')+(rows[selected]?.n??0)+'</small></td>'+cells+'</tr>';
+    return '<tr'+(prediction?' class="predicted"':'')+'><td style="color:'+strategyColors[i]+'">'+tr(strategies[i])+(prediction?'<small class="gold">'+(en?'Your pick':'你的预测')+'</small>':'')+'<small>'+(en?'Sample ':'样本 ')+(rows[selected]?.n??0)+'</small></td>'+cells+'</tr>';
   }).join('');
   const hint=history.length>1?(en?' · Select a column to sort. Small numbers show the change from the previous batch.':' · 点击列标题排序，小字为相邻两次之差'):'';
   const explanation=wins?(en?'The strategy with the highest average power wins each game. Tied leaders each get one win, so total wins can exceed games played.'+

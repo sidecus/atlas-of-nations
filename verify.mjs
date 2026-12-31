@@ -39,7 +39,7 @@ assert.doesNotMatch(gameSource, /主动结盟|始终同盟/);
 // rerunning the trials or changing their numeric results.
 {
   const render=new Function(core+scripts.comparison+experiments+`
-    const mixColors=[],formatAverage=x=>+x.toFixed(2),signed=String;
+    const strategyColors=[],formatAverage=x=>+x.toFixed(2),signed=String;
     const history=[],config={...defaultWorld,turns:2,runs:1,seed:0,prediction:0};
     const world=createWorld(initialCounts,0,true,defaultRules,2);
     advance(world);
@@ -209,22 +209,36 @@ const {countryLabel,planScenes}=new Function(core+scripts.motion+';return {count
 // Pause on a trade. At 8× the last frame can fall within the 32 ms draw throttle.
 {
   const noop=()=>{};
-  const lines=[];
+  const lines=[],labels=new Map(),bars=[];
   const ctx=new Proxy({
-    fillRect(x,y){if(x===0&&y===0)lines.length=0},
+    fillRect(x,y,w,h){
+      if(x===0&&y===0)lines.length=bars.length=0;
+      if(h===5&&w>1)bars.push({x:x+1,width:w-2});
+      if(h===3)Object.assign(bars.at(-1),{fill:w,color:this.fillStyle});
+      if(h===5&&w===1)bars.at(-1).tick=x;
+    },
+    fillText(text){labels.set(text,this.fillStyle)},
     quadraticCurveTo(){lines.push(this.globalAlpha)}
   },{get:(obj,key)=>obj[key]??noop});
   const document={getElementById:()=>({getContext:()=>ctx}),hidden:false};
   const window={innerWidth:1200,matchMedia:()=>({matches:false,addEventListener:noop})};
   const renderer=scripts.atlas.slice(0,scripts.atlas.indexOf('function locate('));
-  const frame=new Function('document','window','requestAnimationFrame',core+scripts.motion+renderer+`
-    const speed=8,powerScale=()=>80;
+  const sidebar=scripts.interface.slice(0,scripts.interface.indexOf('function countryRow('));
+  const {frame,renderLabels,colors}=new Function('document','window','requestAnimationFrame',core+scripts.motion+renderer+sidebar+`
+    const speed=8;
     vw=1200;vh=880;sceneStart=0;
     const a={id:0,x:300,y:400,hp:80},b={id:1,x:900,y:400,hp:80};
-    state={n:2,turn:1,nations:[a,b],alive:[a,b],events:[{turn:1,kind:1,a:0,b:1}],
+    state={n:2,turn:1,rules:defaultRules,nations:[a,b],alive:[a,b],events:[{turn:1,kind:1,a:0,b:1}],
       relations:new Map([[1,{a,b,kind:1}]])};
     atlas={crossings:()=>[]};
-    return animate;
+    function renderLabels(king,powers=[],threshold=defaultRules.threshold){
+      state.king=king;
+      state.rules={...defaultRules,threshold};
+      state.alive=strategies.map((name,id)=>({id,name:'Nation '+id,strategy:id,x:200+id*180,y:400,hp:powers[id]??80}));
+      draw(0);
+      return state.alive.map(bar);
+    }
+    return {frame:animate,renderLabels,colors:strategyColors};
   `)(document,window,noop);
   frame(100);
   assert.deepEqual(lines,[1]);
@@ -232,6 +246,38 @@ const {countryLabel,planScenes}=new Function(core+scripts.motion+';return {count
   assert.ok(lines.length===1&&lines[0]>0&&lines[0]<1);
   frame(207);
   assert.deepEqual(lines,[]);
+  // Map bars use starting power as their midpoint. Sidebar bars track the leader.
+  const rows=renderLabels(null,[40,41,79,80,159,160],40);
+  assert.deepEqual(bars.map(b=>b.color),['#ff726b','#f4ca76','#f4ca76','#73e4b1','#73e4b1','#56dfff']);
+  bars.forEach(({x,width,tick},i)=>{
+    assert.ok(Math.abs(tick-x-width/2)<=.5);
+    assert.ok(rows[i].includes(bars[i].color));
+  });
+  assert.equal(bars[0].fill,Math.round(bars[0].width/3));
+  assert.equal(bars[3].fill,Math.round(bars[3].width/2));
+  assert.equal(bars[5].fill,Math.round(bars[5].width*2/3));
+  assert.match(rows[3],/width:50%/);
+  assert.match(rows[5],/width:100%/);
+  const startingBar=bars[3];
+  const stronger=renderLabels(null,[40,41,79,80,159,320]);
+  assert.deepEqual(bars[3],startingBar);
+  assert.equal(bars[0].color,'#f4ca76');
+  assert.match(stronger[3],/width:25%/);
+  // The map shares the settings palette, but must never disclose a hidden strategy.
+  labels.clear();
+  renderLabels(null);
+  assert.deepEqual(strategies.map(name=>labels.get(name)),colors);
+  assert.equal(new Set(colors).size,strategies.length);
+  assert.equal(labels.get('宽容以待'),'#7dd3fc');
+  labels.clear();
+  renderLabels({id:0,finished:false});
+  assert.equal(labels.get('未知'),'#dce5ef');
+  assert.equal(labels.get('由你决定'),'#dce5ef');
+  assert.ok([...labels.values()].every(color=>!colors.includes(color)));
+  labels.clear();
+  renderLabels({id:0,finished:true});
+  assert.equal(labels.get('由你决定'),'#dce5ef');
+  assert.equal(labels.get('宽容以待'),'#7dd3fc');
 }
 const {defaultRules,defaultWorld}=new Function(core+';return {defaultRules,defaultWorld}')();
 assert.deepEqual(defaultWorld,{counts:initialCounts,duration:200,rules:defaultRules});
@@ -290,7 +336,7 @@ assert.equal(recap.match(/<table id="honors"[\s\S]*?<\/table>/)[0].match(/<tbody
   const $=id=>elements[id]??={classList:{toggle(){}},setAttribute(k,v){this[k]=v},showModal(){this.open=true},close(){this.open=false;this.onclose()}};
   const document={querySelectorAll:selector=>selector==='dialog'?[$('recap')]:[],addEventListener(){}};
   const handlers=scripts.interface.slice(scripts.interface.indexOf('let running='),
-    scripts.interface.indexOf('const mixColors='))+scripts.interface.slice(scripts.interface.indexOf('function bindControls('),
+    scripts.interface.indexOf('const strategyIcons='))+scripts.interface.slice(scripts.interface.indexOf('function bindControls('),
     scripts.interface.indexOf('function bindSettings('))+experiments;
   const {showWorld,tick,discovery,experimentPlan,experimentOutcome,runTrials}=new Function('$','document',core+handlers+`
     let state,atlas;
@@ -385,7 +431,7 @@ const batchRowIds=name=>experiment.split('<div class="row '+name+'">')[1].split(
   .match(/id="[^"]+"/g).map(id=>id.slice(4,-1));
 assert.deepEqual(batchRowIds('batchParams'),['runs','turns','seedNote','seedValue','seedHint']);
 assert.deepEqual(batchRowIds('batchActions'),['guessLabel','prediction','batchSetup','run']);
-const {worldChanges,runChanges,trialSeeds,recordResult,resultsTable,countWins}=new Function('mixColors','formatAverage','signed',
+const {worldChanges,runChanges,trialSeeds,recordResult,resultsTable,countWins}=new Function('strategyColors','formatAverage','signed',
   core+scripts.comparison+';return {worldChanges,runChanges,trialSeeds,recordResult,resultsTable,countWins}'
 )([],n=>Number(n.toFixed(2)),n=>n>0?'+'+n:String(n));
 {

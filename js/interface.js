@@ -29,14 +29,13 @@ function shield(c,size=21){
   const motifs=['M6 6h12v4H6z','M10 3h4v16l-2 1-2-1z','M6 12l6-6 6 6-6 5z','M5 6l13 9-2 3L5 10z','M6 14l6-7 6 7-2 2-4-4-4 4z','M6 8h12v3H6zM10 4h4v14h-4z'];
   return '<svg width="'+size+'" height="'+(size+2)+'" viewBox="0 0 24 24"><path d="M3 3Q12 5 21 3V12Q20 18 12 22 4 18 3 12Z" fill="'+palette[c.color]+'" stroke="#ffefcd99"/><path d="'+motifs[c.id%motifs.length]+'" fill="#fff2cfcc"/></svg>';
 }
-function powerScale(){return Math.max(...state.alive.map(c=>c.hp))}
 function bar(c){
-  const color=c.hp<=20?'var(--red)':c.hp<55?'var(--gold)':'var(--mint)';
-  return '<div class="health"><span class="track"><i style="background:'+color+';width:'+(100*c.hp/powerScale())+'%"></i></span><strong style="color:'+color+'">'+c.hp+'</strong></div>';
+  const color=powerColor(c.hp),leaderPower=Math.max(...state.alive.map(n=>n.hp));
+  return '<div class="health"><span class="track"><i style="background:'+color+';width:'+(100*c.hp/leaderPower)+'%"></i></span><strong style="color:'+color+'">'+c.hp+'</strong></div>';
 }
 function countryRow(c,_,list){
   const place=list.findIndex(n=>n.hp===c.hp)+1;
-  return '<button class="country" data-id="'+c.id+'"><span class="place">'+place+'</span><span class="row">'+shield(c)+tr(c.name)+'</span><small>'+strategyLabel(c)+'</small>'+(c.dead?'<small style="text-align:right">'+tr('已被吞并')+'</small>':bar(c))+'</button>';
+  return '<button class="country" data-id="'+c.id+'"><span class="place">'+place+'</span><span class="row">'+shield(c)+tr(c.name)+'</span><small>'+strategyLabel(c).text+'</small>'+(c.dead?'<small style="text-align:right">'+tr('已被吞并')+'</small>':bar(c))+'</button>';
 }
 function ranked(){return state.nations.slice().sort((a,b)=>b.hp-a.hp)}
 function countryLink(id){return '<button data-id="'+id+'">'+tr(state.nations[id].name)+'</button>'}
@@ -88,7 +87,7 @@ function selectCountry(id,refresh=false){
     $('details').innerHTML='<div class="sectionHead"><h2 class="row">'+shield(c,29)+tr(c.name)+'</h2><button id="back" class="flat">'+tr('返回全局')+' '+icon('close',15)+'</button></div>'+
       '<div class="line"><span id="area"></span>'+(state.king?'<small id="policyLabel"></small>':
         '<select id="strategy" aria-label="'+tr('单国策略')+'">'+strategies.map((name,i)=>'<option value="'+i+'">'+tr(name)+'</option>').join('')+'</select>')+'</div>'+
-      '<div class="row" style="margin-top:12px"><small>'+tr('国力值')+'</small><div id="hp" style="flex:1"></div></div><svg id="history" viewBox="0 0 260 55" preserveAspectRatio="none"></svg>'+
+      '<div class="row" style="margin-top:12px"><small>'+tr('国力值')+'</small><div id="hp" style="flex:1"></div><small id="powerChange"></small></div><svg id="history" viewBox="0 0 260 55" preserveAspectRatio="none"></svg>'+
       '<div class="line"><b id="relationsTitle"></b><small id="relationNote"></small></div><div id="pairs" class="scroll"></div>';
     $('back').onclick=()=>selectCountry(-1);
     if(!state.king){
@@ -106,17 +105,18 @@ function selectCountry(id,refresh=false){
 }
 function updateDetails(){
   const c=state.nations[selected];
-  if(state.king)$('policyLabel').textContent=strategyLabel(c);
+  if(state.king)$('policyLabel').textContent=strategyLabel(c).text;
   else{
     $('strategy').disabled=!!c.dead||(state.ended&&!!state.duration);
     $('strategy').title=tr(descriptions[c.strategy]);
   }
   $('area').textContent=c.dead?(en?'Fell in year '+c.dead:era(c.dead)+'灭亡'):en?plural(c.areas,'territory','territories')+' · '+plural(state.turn,'year'):c.areas+' 块领地 · 存续 '+state.turn+' 年';
   $('hp').innerHTML=bar(c);
-  const peak=Math.max(...c.history);
+  $('powerChange').textContent=(en?'Since start ':'较开局 ')+signed(c.hp-initialHP);
+  const peak=Math.max(1,state.rules.threshold,...c.history);
   const y=hp=>52-hp*49/peak;
   const line=c.history.map((v,i)=>i*260/Math.max(1,c.history.length-1)+','+y(v)).join(' ');
-  $('history').innerHTML='<title>'+(en?'Power over the last '+plural(c.history.length,'turn'):'最近 '+c.history.length+' 次国力值记录')+'</title><path d="M0 '+y(20)+'H260" stroke="#ff797463" stroke-dasharray="3 4"/><polygon points="0,55 '+line+' 260,55" fill="#62d7b31a"/><polyline points="'+line+'" stroke-width="1.7" stroke="#62d7b3" fill="none"/>';
+  $('history').innerHTML='<title>'+(en?'Power over the last '+plural(c.history.length,'turn'):'最近 '+c.history.length+' 次国力值记录')+'</title><path d="M0 '+y(state.rules.threshold)+'H260" stroke="#ff797463" stroke-dasharray="3 4"/><polygon points="0,55 '+line+' 260,55" fill="#62d7b31a"/><polyline points="'+line+'" stroke-width="1.7" stroke="#62d7b3" fill="none"/>';
   $('relationsTitle').textContent=c.dead?(en?'Annexed by '+tr(state.nations[c.by].name):'已被 '+state.nations[c.by].name+' 吞并'):tr('外交关系');
   $('relationNote').textContent=c.dead?'':en?plural(c.neighbors.size,'neighbor')+' · Us / Them':'接壤 '+c.neighbors.size+' 国 · 我方 / 对方';
   const pairs=c.dead?[]:state.alive.filter(b=>b!==c).map(b=>({b,k:relation(c.id,b.id)?.kind||0})).sort((a,b)=>b.k-a.k);
@@ -262,7 +262,6 @@ function review(){
 }
 function step(){if($('next').disabled)return;running=false;schedule();tick()}
 function openDialog(id){$(id).showModal();schedule()}
-const mixColors=['#60c8a7','#ed827c','#b8a1e1','#d9ba76','#83b883','#c88662'];
 const strategyIcons=['friend','war','mirror','dice','leaf','guard'];
 let countRows,ruleInputs,draftCounts,autoBalance=true,editSource;
 const combatKeys=['attack','defend','mutual'];
@@ -314,7 +313,7 @@ function checkSettings(){
     share.textContent=sizeValid?+(count*100/n).toFixed(1)+'%':'—';
     slider.setAttribute('aria-valuetext',(en?plural(count,'nation')+', ':count+' 国，占比 ')+share.textContent);
   });
-  $('mix').innerHTML=sizeValid?draftCounts.map((count,i)=>'<i style="width:'+(100*count/n)+'%;background:'+mixColors[i]+'"></i>').join(''):'';
+  $('mix').innerHTML=sizeValid?draftCounts.map((count,i)=>'<i style="width:'+(100*count/n)+'%;background:'+strategyColors[i]+'"></i>').join(''):'';
 }
 function fillCounts(counts){
   editSource=null;
@@ -397,7 +396,7 @@ function bindControls(){
 
 function bindSettings(){
   $('counts').innerHTML=strategies.map(tr).map((name,i)=>
-    '<div class="setting" style="--color:'+mixColors[i]+'">'+
+    '<div class="setting" style="--color:'+strategyColors[i]+'">'+
     '<button class="strategyName" aria-describedby="strategyHint'+i+'"><i>'+icon(strategyIcons[i],17)+'</i>'+name+'</button>'+
     '<small class="strategyHint" id="strategyHint'+i+'">'+tr(descriptions[i])+'</small>'+
     '<input type="range" min="0" step="1" aria-label="'+name+(en?' nations':'国家数')+'">'+
@@ -411,7 +410,7 @@ function bindSettings(){
     number:row.querySelector('input[type=number]'),share:row.querySelector('.share'),
     minus:row.querySelector('.stepper button'),plus:row.querySelector('.stepper button:last-child')
   }));
-  $('forgiveRule').style.setProperty('--color',mixColors[strategies.indexOf('宽容以待')]);
+  $('forgiveRule').style.setProperty('--color',strategyColors[strategies.indexOf('宽容以待')]);
   $('ruleFields').innerHTML=ruleGroups.map(([group,hint,labels])=>
     '<div class="ruleGroup"><h4>'+tr(group)+'</h4><p>'+tr(hint)+'</p><div class="ruleGrid">'+
     Object.entries(labels).map(([key,label])=>
